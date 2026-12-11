@@ -8,17 +8,28 @@
     <script type="application/json" id="label-preselected-data">@json($preselected, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT)</script>
 
     <div x-data="labelPicker(JSON.parse(document.getElementById('label-items-data').textContent), JSON.parse(document.getElementById('label-preselected-data').textContent))">
+        @if ($errors->any())
+            <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[11px] leading-5 text-rose-700">
+                <p class="font-semibold">Label belum dapat dicetak.</p>
+                <ul class="mt-1 list-disc pl-4">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <x-page-header
             eyebrow="Label & QR"
             title="Cetak Label"
-            subtitle="Pilih barang, atur format kode, lalu review desain stiker thermal 50×30mm atau A4 grid 3×8."
+            subtitle="Pilih barang, atur format kode, lalu cetak PDF stiker thermal 50×30mm atau A4 grid 3×8."
         >
             <x-slot:actions>
                 <a href="{{ route('items.index') }}" class="btn btn-secondary">
                     <x-icon name="arrow-left" class="h-4 w-4" />
                     Daftar Barang
                 </a>
-                <button type="button" class="btn btn-primary" @click="printPrototype()">
+                <button type="button" class="btn btn-primary" @click="printPdf()">
                     <x-icon name="printer" class="h-4 w-4" />
                     Cetak PDF
                 </button>
@@ -66,7 +77,7 @@
                             <label class="flex cursor-pointer items-center gap-3 border-b border-slate-50 px-4 py-3 transition hover:bg-slate-50/70">
                                 <input type="checkbox" :value="item.code" x-model="selected" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
                                 <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-100 bg-white p-1">
-                                    <span x-html="qrSvg(item.code)" class="block h-full w-full"></span>
+                                    <img :src="item.qr" alt="" class="h-full w-full object-contain">
                                 </span>
                                 <span class="min-w-0 flex-1">
                                     <span class="block truncate text-xs font-semibold text-slate-800" x-text="item.name"></span>
@@ -95,7 +106,7 @@
                     <div class="flex flex-col gap-4 border-b border-slate-100 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
                         <div>
                             <h2 class="text-sm font-bold text-slate-900">Preview Stiker</h2>
-                            <p class="mt-0.5 text-[11px] text-slate-400">Desain prototype · QR/barcode belum fungsional</p>
+                            <p class="mt-0.5 text-[11px] text-slate-400">QR &amp; barcode asli · output PDF DomPDF</p>
                         </div>
 
                         <div class="flex flex-wrap items-center gap-2">
@@ -141,10 +152,10 @@
                                     <div class="sticker-thermal rounded-lg border border-dashed border-slate-300 bg-white p-2.5 shadow-sm">
                                         <div class="flex h-full items-center gap-2">
                                             <div x-show="codeType === 'qr'" class="h-12 w-12 shrink-0 rounded bg-white p-0.5">
-                                                <span x-html="qrSvg(item.code)" class="block h-full w-full"></span>
+                                                <img :src="item.qr" alt="" class="h-full w-full object-contain">
                                             </div>
                                             <div x-show="codeType === 'barcode'" class="w-[52%] shrink-0 rounded bg-white p-0.5">
-                                                <span x-html="barcodeSvg(item.code)" class="block h-9 w-full"></span>
+                                                <img :src="item.barcode" alt="" class="h-9 w-full object-contain">
                                             </div>
                                             <div class="min-w-0 flex-1">
                                                 <p class="text-[6px] font-bold uppercase tracking-[0.16em] text-slate-400">Inventori BNBR</p>
@@ -168,10 +179,10 @@
                                             <template x-if="cell">
                                                 <div class="flex h-full items-center gap-1">
                                                     <div x-show="codeType === 'qr'" class="h-7 w-7 shrink-0">
-                                                        <span x-html="qrSvg(cell.code)" class="block h-full w-full"></span>
+                                                        <img :src="cell.qr" alt="" class="h-full w-full object-contain">
                                                     </div>
                                                     <div x-show="codeType === 'barcode'" class="w-[48%] shrink-0">
-                                                        <span x-html="barcodeSvg(cell.code)" class="block h-5 w-full"></span>
+                                                        <img :src="cell.barcode" alt="" class="h-5 w-full object-contain">
                                                     </div>
                                                     <div class="min-w-0 flex-1">
                                                         <p class="truncate font-mono text-[5.5px] font-bold leading-none text-navy-950" x-text="cell.code"></p>
@@ -195,14 +206,14 @@
 
                     <div class="flex flex-col gap-2 border-t border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                         <p class="text-[10px] leading-5 text-slate-400">
-                            PDF asli (DomPDF) dan QR/barcode fungsional tersedia di <span class="font-semibold text-slate-500">Fase 3</span>.
+                            PDF dibuat di server dengan DomPDF. QR mengarah ke halaman scan barang.
                         </p>
                         <div class="flex gap-2">
                             <button type="button" class="btn btn-secondary" @click="window.print()">
                                 <x-icon name="printer" class="h-4 w-4" />
                                 Print Browser
                             </button>
-                            <button type="button" class="btn btn-primary" @click="printPrototype()">
+                            <button type="button" class="btn btn-primary" @click="printPdf()">
                                 <x-icon name="download" class="h-4 w-4" />
                                 Generate PDF
                             </button>
@@ -216,7 +227,7 @@
                             <x-icon name="qr-code" class="h-4 w-4 text-emerald-600" />
                             <p class="text-xs font-bold">Payload QR</p>
                         </div>
-                        <p class="mt-2 text-[11px] leading-5 text-slate-500">QR akan mengarah ke halaman scan detail barang: <span class="font-mono text-[10px] text-slate-700">/items/scan/{item_code}</span>.</p>
+                        <p class="mt-2 text-[11px] leading-5 text-slate-500">QR mengarah ke halaman scan detail barang: <span class="font-mono text-[10px] text-slate-700">/items/scan/{item_code}</span>.</p>
                     </div>
                     <div class="card p-4">
                         <div class="flex items-center gap-2 text-slate-900">
@@ -228,5 +239,16 @@
                 </div>
             </div>
         </div>
+
+        <form x-ref="printForm" method="POST" action="{{ route('labels.print') }}" target="_blank" class="hidden">
+            @csrf
+            <template x-for="item in selectedItems" :key="item.id">
+                <input type="hidden" name="item_ids[]" :value="item.id">
+            </template>
+            <input type="hidden" name="code_type" :value="codeType">
+            <input type="hidden" name="paper_size" :value="paper === 'thermal' ? 'thermal_50x30' : 'a4_grid'">
+            <input type="hidden" name="show_name" :value="showName ? 1 : 0">
+            <input type="hidden" name="show_room" :value="showRoom ? 1 : 0">
+        </form>
     </div>
 @endsection

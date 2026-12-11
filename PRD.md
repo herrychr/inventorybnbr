@@ -1,6 +1,6 @@
 # Product Requirements Document (PRD)
 **Produk:** Sistem Manajemen Inventori & Aset Perusahaan  
-**Versi:** 1.2  
+**Versi:** 1.3  
 
 ## 1. Tujuan Produk
 Membangun sistem terpusat untuk mengelola aset tetap (laptop, meja, lemari, dll.) dan barang habis pakai (ATK), lengkap dengan pelacakan ruangan (`Room`), riwayat pemegang aset, riwayat *service*, perhitungan penyusutan, serta cetak label QR/Barcode untuk ditempel di fisik barang.
@@ -160,19 +160,22 @@ CREATE TABLE asset_maintenances (
 - Halaman Cetak Label UI (preview desain stiker QR/Barcode Thermal 50x30mm & A4 Grid) + UI halaman Scan QR.
 - **Gate Check:** `[x]` **Approved by Project Owner untuk lanjut ke Fase 2**
 
-### Fase 2: Database & Core CRUD *(Menunggu Approval Fase 1)*
+### Fase 2: Database & Core CRUD *(Approved)*
 **Target:** Sistem terhubung ke MySQL dan fungsi dasar pengelolaan data berjalan.
 - Setup Laravel Migrations, Models, Seeders, Auth & Role Middleware (`admin`, `finance`, `staff`).
 - CRUD Master Data (`locations`, `rooms`, `categories`, `users`) & CRUD `items` + `ItemCodeGenerator`.
 - **Gate Check:** `[x]` **Approved by Project Owner untuk lanjut ke Fase 3**
 
-### Fase 3: Tracking Lifecycle & Label Printing (Live) *(Menunggu Approval Fase 2)*
+### Fase 3: Tracking Lifecycle & Label Printing (Live) *(Disetujui)*
 - Transaksi Masuk/Keluar & Mutasi Pindah Ruangan (`inventory_transactions`).
 - Peminjaman Aset (`asset_assignments`) & Riwayat Service (`asset_maintenances`).
-- Integrasi `simple-qrcode`/`milon-barcode` + `dompdf` cetak label PDF asli & `html5-qrcode` scanner HP.
-- **Gate Check:** `[ ]` **Approved by Project Owner untuk lanjut ke Fase 4**
+- Integrasi QR/barcode asli + DomPDF cetak label PDF & `html5-qrcode` scanner HP.
+- Log scan QR tersimpan di tabel pendukung `scan_logs`.
+- **Gate Check:** `[x]` **Approved by Project Owner untuk lanjut ke Fase 4**
 
-### Fase 4: Finance, Penyusutan & Reporting *(Menunggu Approval Fase 3)*
-- Implementasi `DepreciationService` (nilai buku *Straight Line*) & alert stok menipis.
-- Export Laporan Aset, Mutasi Ruangan, dan Penyusutan ke Excel (`.xlsx`) & PDF.
-- **Gate Check:** `[ ]` **Final Sign-Off Project Owner**
+### Fase 4: Finance, Penyusutan & Reporting *(Approved 2026-12-11 — implemented)*
+- Implementasi `DepreciationService` *Straight Line* (penyusutan bulanan, akumulasi, nilai buku, sisa umur) sebagai satu-satunya sumber kalkulasi penyusutan. Angka penyusutan di dashboard dan detail barang memakai service ini.
+- Alert stok menipis: banner dashboard, indikator lonceng topbar, badge navigasi, dan filter `low_stock` pada daftar barang.
+- Halaman laporan (khusus `admin` & `finance`): ringkasan laporan, Laporan Aset, Mutasi Ruangan, dan Penyusutan Aset.
+- Export setiap laporan ke Excel (`.xlsx`, `maatwebsite/excel`) dan PDF (DomPDF), mengikuti filter aktif dan mencantumkan periode/filter serta baris total.
+- **Gate Check:** `[x]` **Final Sign-Off Project Owner**

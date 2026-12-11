@@ -101,3 +101,24 @@ if (! function_exists('depreciation_percent')) {
         return min(100, max(0, (($price - $book) / ($price - $salvage)) * 100));
     }
 }
+
+if (! function_exists('report_value')) {
+    /**
+     * Format a raw report cell for display in Blade/PDF views.
+     */
+    function report_value(?string $format, mixed $value): string
+    {
+        if ($value === null || $value === '') {
+            return '-';
+        }
+
+        return match ($format) {
+            'money' => rupiah((float) $value),
+            'number' => angka((float) $value),
+            'percent' => number_format((float) $value, 1, ',', '.').'%',
+            'date' => tanggal_id((string) $value),
+            'datetime' => waktu_id((string) $value),
+            default => (string) $value,
+        };
+    }
+}

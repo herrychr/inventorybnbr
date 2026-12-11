@@ -9,8 +9,9 @@ use App\Models\InventoryTransaction;
 use App\Models\Item;
 use App\Models\Location;
 use App\Models\Room;
+use App\Models\ScanLog;
 use App\Models\User;
-use Carbon\Carbon;
+use App\Services\DepreciationService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -104,17 +105,29 @@ class InventoryData
             });
         }
 
+        $lowStockOnly = ! empty($filters['low_stock']);
+
         foreach ([
             'category' => 'category_id',
             'room' => 'room_id',
             'type' => 'item_type',
             'condition' => 'item_condition',
         ] as $filterKey => $column) {
+            // Low-stock mode always targets consumables, so ignore a conflicting type filter.
+            if ($filterKey === 'type' && $lowStockOnly) {
+                continue;
+            }
+
             $value = $filters[$filterKey] ?? null;
 
             if ($value !== null && $value !== '') {
                 $query->where($column, $value);
             }
+        }
+
+        if ($lowStockOnly) {
+            $query->where('item_type', 'consumable')
+                ->whereColumn('stock', '<=', 'min_stock');
         }
 
         return $query->orderBy('id');
@@ -171,22 +184,7 @@ class InventoryData
         $salvage = (float) $item->salvage_value;
         $life = (int) $item->useful_life_months;
 
-        $monthlyDepreciation = null;
-        $bookValue = null;
-        $elapsedMonths = null;
-        $depreciationPercent = null;
-
-        if ($item->item_type === 'asset' && $item->depreciation_method === 'straight_line' && $life > 0) {
-            $monthlyDepreciation = ($price - $salvage) / $life;
-            $purchaseDate = $item->purchase_date;
-            $elapsedMonths = $purchaseDate
-                ? min((int) $purchaseDate->diffInMonths(Carbon::now()), $life)
-                : 0;
-            $bookValue = max($price - ($monthlyDepreciation * $elapsedMonths), $salvage);
-            $depreciationPercent = $price > $salvage
-                ? min(100, max(0, (($price - $bookValue) / ($price - $salvage)) * 100))
-                : 100;
-        }
+        $depreciation = app(DepreciationService::class)->calculate($item);
 
         $isConsumable = $item->item_type === 'consumable';
 
@@ -220,10 +218,13 @@ class InventoryData
             'assigned_since' => $assignment?->assigned_date?->toDateString(),
             'service_status' => $service->status ?? null,
             'in_service' => $service !== null,
-            'monthly_depreciation' => $monthlyDepreciation,
-            'book_value' => $bookValue,
-            'elapsed_months' => $elapsedMonths,
-            'depreciation_percent' => $depreciationPercent,
+            'monthly_depreciation' => $depreciation['monthly_depreciation'],
+            'book_value' => $depreciation['book_value'],
+            'elapsed_months' => $depreciation['elapsed_months'],
+            'depreciation_percent' => $depreciation['depreciation_percent'],
+            'accumulated_depreciation' => $depreciation['accumulated_depreciation'],
+            'remaining_life_months' => $depreciation['remaining_months'],
+            'is_fully_depreciated' => $depreciation['is_fully_depreciated'],
             'is_low_stock' => $isConsumable && $item->stock <= $item->min_stock,
             'scan_url' => route('items.scan', ['item_code' => $item->item_code]),
         ];
@@ -288,40 +289,89 @@ class InventoryData
 
     public static function transactions(?int $itemId = null, ?int $limit = null): array
     {
-        $query = InventoryTransaction::query()
-            ->with([
-                'item:id,item_code,name',
-                'fromRoom:id,name',
-                'toRoom:id,name',
-                'user:id,name',
-            ])
-            ->when($itemId !== null, fn (Builder $query) => $query->where('item_id', $itemId))
-            ->orderByDesc('transaction_date')
-            ->orderByDesc('id');
+        $query = self::transactionQuery()
+            ->when($itemId !== null, fn (Builder $query) => $query->where('item_id', $itemId));
 
         if ($limit !== null) {
             $query->limit($limit);
         }
 
         return $query->get()
-            ->map(fn (InventoryTransaction $transaction) => [
-                'id' => $transaction->id,
-                'item_id' => $transaction->item_id,
-                'user_id' => $transaction->user_id,
-                'from_room_id' => $transaction->from_room_id,
-                'to_room_id' => $transaction->to_room_id,
-                'transaction_type' => $transaction->transaction_type,
-                'quantity' => (int) $transaction->quantity,
-                'notes' => $transaction->notes,
-                'transaction_date' => $transaction->transaction_date?->toDateTimeString(),
-                'item_code' => $transaction->item?->item_code ?? '-',
-                'item_name' => $transaction->item?->name ?? '-',
-                'from_room_name' => $transaction->fromRoom?->name,
-                'to_room_name' => $transaction->toRoom?->name,
-                'user_name' => $transaction->user?->name ?? 'Sistem',
-                'type_label' => transaction_type_label($transaction->transaction_type),
-            ])
+            ->map(fn (InventoryTransaction $transaction) => self::transactionRow($transaction))
             ->all();
+    }
+
+    public static function paginateTransactions(array $filters = [], int $perPage = 15): LengthAwarePaginator
+    {
+        $query = self::transactionQuery();
+
+        $type = $filters['type'] ?? null;
+
+        if ($type !== null && in_array($type, ['IN', 'OUT', 'TRANSFER', 'ADJUSTMENT'], true)) {
+            $query->where('transaction_type', $type);
+        }
+
+        $room = $filters['room'] ?? null;
+
+        if ($room !== null && $room !== '') {
+            $query->where(function (Builder $query) use ($room) {
+                $query->where('from_room_id', $room)->orWhere('to_room_id', $room);
+            });
+        }
+
+        $search = trim((string) ($filters['q'] ?? ''));
+
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+
+            $query->where(function (Builder $query) use ($like) {
+                $query->where('notes', 'like', $like)
+                    ->orWhereHas('item', fn (Builder $query) => $query
+                        ->where('name', 'like', $like)
+                        ->orWhere('item_code', 'like', $like));
+            });
+        }
+
+        return $query
+            ->paginate($perPage)
+            ->withQueryString()
+            ->through(fn (InventoryTransaction $transaction) => self::transactionRow($transaction));
+    }
+
+    protected static function transactionQuery(): Builder
+    {
+        return InventoryTransaction::query()
+            ->with([
+                'item:id,item_code,name',
+                'fromRoom:id,name',
+                'toRoom:id,name',
+                'user:id,name',
+            ])
+            ->orderByDesc('transaction_date')
+            ->orderByDesc('id');
+    }
+
+    protected static function transactionRow(InventoryTransaction $transaction): array
+    {
+        return [
+            'id' => $transaction->id,
+            'item_id' => $transaction->item_id,
+            'user_id' => $transaction->user_id,
+            'from_room_id' => $transaction->from_room_id,
+            'to_room_id' => $transaction->to_room_id,
+            'transaction_type' => $transaction->transaction_type,
+            'quantity' => (int) $transaction->quantity,
+            'notes' => $transaction->notes,
+            'transaction_date' => $transaction->transaction_date?->toDateTimeString(),            'item_code' => $transaction->item?->item_code ?? '-',
+            'item_name' => $transaction->item?->name ?? '-',
+            'item_route' => $transaction->item
+                ? route('items.show', ['item_code' => $transaction->item->item_code])
+                : null,
+            'from_room_name' => $transaction->fromRoom?->name,
+            'to_room_name' => $transaction->toRoom?->name,
+            'user_name' => $transaction->user?->name ?? 'Sistem',
+            'type_label' => transaction_type_label($transaction->transaction_type),
+        ];
     }
 
     public static function dashboard(): array
@@ -494,13 +544,110 @@ class InventoryData
     public static function labelItems(): array
     {
         return array_map(fn (array $item) => [
+            'id' => $item['id'],
             'code' => $item['item_code'],
             'name' => $item['name'],
             'room' => $item['room_name'],
             'category' => $item['category_name'],
             'type' => $item['item_type'],
             'condition' => $item['item_condition'],
+            'qr' => LabelCode::qrDataUri($item['scan_url'], 220),
+            'barcode' => LabelCode::barcodeDataUri($item['item_code']),
         ], self::items());
+    }
+
+    public static function consumables(): array
+    {
+        return array_values(array_filter(
+            self::items(),
+            fn (array $item) => $item['item_type'] === 'consumable',
+        ));
+    }
+
+    /**
+     * Consumables whose stock has reached or dropped below min_stock.
+     */
+    public static function lowStockItems(): array
+    {
+        return self::enrichMany(
+            self::itemQuery(['low_stock' => 1])
+                ->orderBy('stock')
+                ->get()
+        );
+    }
+
+    public static function lowStockCount(): int
+    {
+        return Item::query()
+            ->where('item_type', 'consumable')
+            ->whereColumn('stock', '<=', 'min_stock')
+            ->count();
+    }
+
+    /**
+     * Complete TRANSFER history for the room mutation report and its exports.
+     */
+    public static function mutationReport(array $filters = []): array
+    {
+        $query = self::transactionQuery()->where('transaction_type', 'TRANSFER');
+
+        $from = $filters['date_from'] ?? null;
+        $to = $filters['date_to'] ?? null;
+
+        if (is_string($from) && $from !== '') {
+            $query->whereDate('transaction_date', '>=', $from);
+        }
+
+        if (is_string($to) && $to !== '') {
+            $query->whereDate('transaction_date', '<=', $to);
+        }
+
+        $room = $filters['room'] ?? null;
+
+        if ($room !== null && $room !== '') {
+            $query->where(function (Builder $query) use ($room) {
+                $query->where('from_room_id', $room)->orWhere('to_room_id', $room);
+            });
+        }
+
+        $search = trim((string) ($filters['q'] ?? ''));
+
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+
+            $query->where(function (Builder $query) use ($like) {
+                $query->where('notes', 'like', $like)
+                    ->orWhereHas('item', fn (Builder $query) => $query
+                        ->where('name', 'like', $like)
+                        ->orWhere('item_code', 'like', $like));
+            });
+        }
+
+        return $query->get()
+            ->map(fn (InventoryTransaction $transaction) => self::transactionRow($transaction))
+            ->all();
+    }
+
+    public static function recentScans(?int $userId = null, int $limit = 5): array
+    {
+        return ScanLog::query()
+            ->with(['item:id,item_code,name,room_id', 'item.room:id,name'])
+            ->when($userId !== null, fn (Builder $query) => $query->where('user_id', $userId))
+            ->orderByDesc('scanned_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get()
+            ->map(fn (ScanLog $log) => [
+                'id' => $log->id,
+                'code' => $log->item?->item_code ?? '-',
+                'name' => $log->item?->name ?? '-',
+                'room' => $log->item?->room?->name ?? 'Belum ditempatkan',
+                'scanned_at' => $log->scanned_at?->toDateTimeString(),
+                'url' => $log->item
+                    ? route('items.show', ['item_code' => $log->item->item_code])
+                    : null,
+            ])
+            ->all();
     }
 
     public static function scanSamples(): array
@@ -510,7 +657,7 @@ class InventoryData
             'name' => $item['name'],
             'room' => $item['room_name'],
             'type' => $item['item_type'],
-            'url' => route('items.show', ['item_code' => $item['item_code']]),
+            'url' => $item['scan_url'],
         ], self::items());
     }
 }

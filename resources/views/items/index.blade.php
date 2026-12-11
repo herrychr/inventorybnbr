@@ -74,12 +74,22 @@
                     </select>
                 </div>
 
-                <div class="flex items-end gap-2 md:col-span-12">
+                <div class="flex flex-wrap items-end gap-2 md:col-span-12">
                     <button type="submit" class="btn btn-primary">
                         <x-icon name="filter" class="h-4 w-4" />
                         Terapkan Filter
                     </button>
                     <a href="{{ route('items.index') }}" class="btn btn-ghost">Reset</a>
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-600">
+                        <input
+                            type="checkbox"
+                            name="low_stock"
+                            value="1"
+                            @checked(! empty($filters['low_stock']))
+                            class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                        >
+                        Hanya stok menipis
+                    </label>
                     <span class="ml-auto text-xs text-slate-400">{{ angka($resultCount) }} barang ditemukan</span>
                 </div>
             </form>
@@ -206,7 +216,7 @@
                     <a href="{{ route('items.show', $item['item_code']) }}" class="card block p-4 transition active:bg-slate-50">
                         <div class="flex items-start gap-3">
                             <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-slate-100 bg-white p-1.5">
-                                <x-qr-mark :code="$item['item_code']" class="h-full w-full" />
+                                <x-qr-mark :code="$item['item_code']" :payload="$item['scan_url']" class="h-full w-full" />
                             </span>
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-start justify-between gap-2">

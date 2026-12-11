@@ -188,7 +188,7 @@
                 </span>
                 <div>
                     <h2 class="text-sm font-bold text-slate-900">Pembelian &amp; Penyusutan</h2>
-                    <p class="mt-0.5 text-xs text-slate-400">Metode straight line. Perhitungan resmi diterapkan di Fase 4.</p>
+                    <p class="mt-0.5 text-xs text-slate-400">Metode straight line, dihitung oleh DepreciationService.</p>
                 </div>
             </div>
 
@@ -322,7 +322,7 @@
                                 <div class="h-full rounded-full bg-emerald-500" :style="'width: ' + depreciationPercent + '%'"></div>
                             </div>
                         </div>
-                        <p class="text-[10px] leading-5 text-slate-400">Estimasi sisi klien memakai straight line dan tanggal hari ini. Perhitungan resmi mengikuti DepreciationService pada Fase 4.</p>
+                        <p class="text-[10px] leading-5 text-slate-400">Pratinjau sisi klien memakai straight line dan tanggal hari ini. Angka tersimpan dihitung ulang oleh DepreciationService.</p>
                     </div>
                 </template>
 

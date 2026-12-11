@@ -5,8 +5,13 @@
 
 @section('content')
     <script type="application/json" id="scan-samples-data">@json($samples, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT)</script>
+    <script type="application/json" id="scan-recent-data">@json($recentScans, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT)</script>
 
-    <div x-data="scanPage(JSON.parse(document.getElementById('scan-samples-data').textContent))">
+    <div x-data="scanPage(
+        JSON.parse(document.getElementById('scan-samples-data').textContent),
+        JSON.parse(document.getElementById('scan-recent-data').textContent),
+        '{{ route('items.scan', ['item_code' => '__CODE__']) }}'
+    )">
         <x-page-header
             eyebrow="Scan-to-view"
             title="Scan QR Barang"
@@ -27,17 +32,22 @@
                     <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
                         <div>
                             <h2 class="text-sm font-bold text-slate-900">Kamera Scanner</h2>
-                            <p class="mt-0.5 text-[11px] text-slate-400">Preview UI · decoding QR aktif di Fase 3</p>
+                            <p class="mt-0.5 text-[11px] text-slate-400">Kamera scanner · decoding QR via html5-qrcode</p>
                         </div>
                         <x-badge tone="emerald">
                             <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" x-show="status === 'active'" x-cloak></span>
-                            <span x-text="status === 'active' ? 'Kamera aktif' : (status === 'loading' ? 'Menghubungkan...' : 'Prototype')"></span>
+                            <span x-text="status === 'active' ? 'Kamera aktif' : (status === 'loading' ? 'Menghubungkan...' : 'Siap')"></span>
                         </x-badge>
                     </div>
 
                     <div class="p-4 sm:p-5">
                         <div class="relative aspect-[4/3] overflow-hidden rounded-2xl bg-navy-950 sm:aspect-video">
-                            <video x-ref="video" autoplay playsinline muted class="h-full w-full object-cover" :class="status === 'active' ? 'block' : 'hidden'"></video>
+                            <div
+                                id="scan-reader"
+                                x-ref="reader"
+                                x-show="status === 'active' || status === 'loading'"
+                                class="absolute inset-0 h-full w-full overflow-hidden bg-navy-950"
+                            ></div>
 
                             {{-- Idle / error states --}}
                             <div x-show="status !== 'active'" class="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-navy-900 via-navy-950 to-navy-950 px-6 text-center">
@@ -91,9 +101,9 @@
                             </button>
                             <button type="button" class="btn btn-primary" @click="simulateScan()">
                                 <x-icon name="scan" class="h-4 w-4" />
-                                Simulasikan Scan
+                                Buka Barang Contoh
                             </button>
-                            <span class="ml-auto text-[10px] text-slate-400">Tombol simulasi membuka barang contoh pertama.</span>
+                            <span class="ml-auto text-[10px] text-slate-400">Membuka barang contoh pertama dan mencatat scan.</span>
                         </div>
 
                         <form class="mt-4 rounded-xl border border-slate-100 bg-slate-50/60 p-3" @submit.prevent="openManualCode()">
@@ -125,7 +135,7 @@
                     <div class="flex items-center justify-between gap-3">
                         <div>
                             <h2 class="text-sm font-bold text-slate-900">Contoh Barang</h2>
-                            <p class="mt-0.5 text-[11px] text-slate-400">Klik untuk simulasi scan</p>
+                            <p class="mt-0.5 text-[11px] text-slate-400">Klik untuk membuka detail</p>
                         </div>
                         <x-badge tone="slate">{{ count($quickSamples) }} contoh</x-badge>
                     </div>
@@ -138,7 +148,7 @@
                                 @click="simulateScan(samples[{{ $loop->index }}])"
                             >
                                 <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-100 bg-white p-1">
-                                    <x-qr-mark :code="$sample['code']" class="h-full w-full" />
+                                    <x-qr-mark :code="$sample['code']" :payload="$sample['url']" class="h-full w-full" />
                                 </span>
                                 <span class="min-w-0 flex-1">
                                     <span class="block truncate text-xs font-semibold text-slate-800">{{ $sample['name'] }}</span>
@@ -153,7 +163,7 @@
                 <div class="card p-5">
                     <div class="flex items-center justify-between gap-3">
                         <h2 class="text-sm font-bold text-slate-900">Scan Terakhir</h2>
-                        <span class="text-[10px] text-slate-400">localStorage</span>
+                        <span class="text-[10px] text-slate-400">Server</span>
                     </div>
 
                     <template x-if="recent.length === 0">
@@ -162,7 +172,7 @@
                                 <x-icon name="clock" class="h-5 w-5" />
                             </span>
                             <p class="mt-2 text-xs font-medium text-slate-500">Belum ada scan</p>
-                            <p class="mt-0.5 text-[10px] text-slate-400">Simulasi scan akan tercatat di sini.</p>
+                            <p class="mt-0.5 text-[10px] text-slate-400">Scan manual atau kamera akan tercatat untuk akun ini.</p>
                         </div>
                     </template>
 
@@ -189,8 +199,8 @@
                             <p class="font-semibold">Catatan implementasi</p>
                             <ul class="mt-1.5 space-y-1 text-emerald-800/80">
                                 <li>Kamera memakai getUserMedia dan butuh HTTPS/localhost.</li>
-                                <li>Decoding QR (html5-qrcode) dan log scan tersimpan aktif di Fase 3.</li>
-                                <li>Riwayat scan di sini hanya tersimpan di browser (localStorage).</li>
+                                <li>Setiap scan QR dicatat di tabel <span class="font-mono">scan_logs</span>.</li>
+                                <li>Riwayat scan di sini tersimpan di server untuk akun yang login.</li>
                             </ul>
                         </div>
                     </div>

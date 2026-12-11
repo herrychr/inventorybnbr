@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AssignmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
@@ -7,8 +8,10 @@ use App\Http\Controllers\ItemController;
 use App\Http\Controllers\LabelController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\MaintenanceController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\ScanController;
+use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -39,13 +42,40 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/maintenances', [MaintenanceController::class, 'index'])->name('maintenances.index');
 
+    // Read-only lifecycle history is available to every authenticated role.
+    Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
+
+    // Staff may report damage; only admin may manage the full lifecycle.
+    Route::post('/maintenances', [MaintenanceController::class, 'store'])
+        ->middleware('role:admin,staff')
+        ->name('maintenances.store');
+
+    Route::middleware('role:admin,finance')->group(function () {
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/assets', [ReportController::class, 'assets'])->name('reports.assets');
+        Route::get('/reports/mutations', [ReportController::class, 'mutations'])->name('reports.mutations');
+        Route::get('/reports/depreciation', [ReportController::class, 'depreciation'])->name('reports.depreciation');
+        Route::get('/reports/{report}/export/{format}', [ReportController::class, 'export'])
+            ->whereIn('report', ['assets', 'mutations', 'depreciation'])
+            ->whereIn('format', ['xlsx', 'pdf'])
+            ->name('reports.export');
+    });
+
     Route::middleware('role:admin')->group(function () {
         Route::post('/items', [ItemController::class, 'store'])->name('items.store');
         Route::get('/items/{item_code}/edit', [ItemController::class, 'edit'])->name('items.edit');
         Route::put('/items/{item_code}', [ItemController::class, 'update'])->name('items.update');
         Route::delete('/items/{item_code}', [ItemController::class, 'destroy'])->name('items.destroy');
 
+        Route::post('/items/{item}/transfer', [TransactionController::class, 'transfer'])->name('items.transfer');
+        Route::post('/items/{item}/assign', [AssignmentController::class, 'store'])->name('assignments.store');
+        Route::patch('/assignments/{assignment}/return', [AssignmentController::class, 'markReturned'])->name('assignments.return');
+
+        Route::post('/transactions', [TransactionController::class, 'store'])->name('transactions.store');
+        Route::put('/maintenances/{maintenance}', [MaintenanceController::class, 'update'])->name('maintenances.update');
+
         Route::get('/labels', [LabelController::class, 'index'])->name('labels.index');
+        Route::post('/labels/print', [LabelController::class, 'print'])->name('labels.print');
 
         Route::get('/master/locations', [LocationController::class, 'index'])->name('master.locations');
         Route::post('/master/locations', [LocationController::class, 'store'])->name('master.locations.store');

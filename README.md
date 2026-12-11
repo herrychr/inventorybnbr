@@ -1,14 +1,15 @@
-# Inventori BNBR — Fase 2 (Database & Core CRUD)
+# Inventori BNBR — Fase 4 (Finance, Penyusutan & Reporting)
 
 Sistem Manajemen Inventori & Aset Perusahaan sesuai `PRD.md` dan `SPEC.md`.
-Fase 1 (UI/UX) telah disetujui Project Owner. **Fase 2 menghubungkan aplikasi ke MySQL**:
-migrasi, model Eloquent, seeder, autentikasi, RBAC, dan CRUD master data + barang sudah aktif.
+Fase 1–3 telah disetujui Project Owner. **Fase 4 menambahkan penyusutan resmi,
+alert stok menipis, dan laporan Excel/PDF** di atas data MySQL yang sudah berjalan.
 
 ## Stack
 - Laravel 13.x, PHP 8.3+, MySQL 8.0+
 - Blade + Tailwind CSS v3 + Alpine.js 3
 - Vite 5 + PostCSS (pipeline frontend Fase 1 sengaja dipertahankan)
 - Session & cache memakai driver `file`
+- DomPDF, Bacon QR, Picqer barcode, `maatwebsite/excel` 4 (butuh `ext-zip`)
 
 ## Setup lokal
 
@@ -19,6 +20,9 @@ cp .env.example .env        # Windows: Copy-Item .env.example .env
 php artisan key:generate
 npm run build
 ```
+
+Pastikan ekstensi PHP `zip` aktif (dibutuhkan export `.xlsx`). Di Laragon, buka
+`php.ini` dan tambahkan `extension=zip` lalu restart web server/terminal.
 
 Buat database MySQL lalu sesuaikan koneksi di `.env`:
 
@@ -60,40 +64,49 @@ Password default wajib diganti sebelum dipakai di produksi.
 |---|---|---|
 | `/login`, `POST /login` | Login nyata (session) | Guest |
 | `POST /logout` | Keluar | Semua role login |
-| `/dashboard` | Ringkasan aset, stok menipis, service, aktivitas | Semua role |
+| `/dashboard` | Ringkasan aset, alert stok, service, aktivitas | Semua role |
 | `/items` | Daftar barang: filter, tabel desktop, card mobile | Semua role |
 | `/items/{item_code}` | Detail barang + pemegang, service, mutasi, penyusutan | Semua role |
 | `/items/scan/{item_code}` | Landing scan → redirect ke detail | Semua role |
 | `/items/create`, `POST /items` | Form input barang + kode otomatis | Admin |
 | `/items/{item_code}/edit`, `PUT` | Edit barang (kode immutable) | Admin |
 | `DELETE /items/{item_code}` | Soft delete barang | Admin |
-| `/labels` | Preview label Thermal 50×30 & A4 grid | Admin |
+| `POST /items/{item}/transfer` | Mutasi ruangan + log transaksi | Admin |
+| `POST /items/{item}/assign`, `PATCH /assignments/{id}/return` | Assignment & pengembalian | Admin |
+| `POST /transactions` | Transaksi stok IN/OUT/ADJUSTMENT | Admin |
+| `/transactions` | Riwayat transaksi & mutasi | Semua role |
+| `/maintenances`, `POST`, `PUT /maintenances/{id}` | Lapor & kelola service | Lapor: Admin/Staff; update: Admin |
+| `/labels`, `POST /labels/print` | Label QR/Code128 — Thermal & A4 PDF | Admin |
 | `/scan` | UI kamera scanner + input kode manual | Admin, Staff |
-| `/master/locations` + CRUD | Master lokasi | Admin |
-| `/master/rooms` + CRUD | Master ruangan | Admin |
-| `/master/categories` + CRUD | Master kategori | Admin |
-| `/master/users` + CRUD | Master pengguna + role | Admin |
-| `/maintenances` | Daftar service (read-only, input Fase 3) | Semua role |
+| `/master/locations|rooms|categories|users` + CRUD | Master data | Admin |
+| `/reports` | Ringkasan laporan & pintasan export | Admin, Finance |
+| `/reports/assets` | Laporan aset & barang + filter | Admin, Finance |
+| `/reports/mutations` | Laporan mutasi ruangan + filter tanggal | Admin, Finance |
+| `/reports/depreciation` | Laporan penyusutan straight-line | Admin, Finance |
+| `GET /reports/{report}/export/{xlsx|pdf}` | Download laporan sesuai filter | Admin, Finance |
 
-## Yang aktif di Fase 2
-- Migrasi MySQL untuk `locations`, `rooms`, `categories`, `users`, `items`,
-  `inventory_transactions`, `asset_assignments`, `asset_maintenances`, dan
-  `item_code_sequences` (pendukung generator kode).
-- Model Eloquent + relasi + soft delete pada `items`.
-- Seeder data awal yang mereplikasi dataset demo Fase 1.
+## Yang aktif
+
+- Migrasi MySQL lengkap + model Eloquent + relasi + soft delete, seeder dataset demo.
 - Autentikasi session Laravel dan middleware role (`admin`, `finance`, `staff`).
-- CRUD master data dan barang dengan Form Request berbahasa Indonesia.
-- `ItemCodeGenerator`: format `{CATEGORY_CODE}-{YEAR}-{SEQUENCE}` memakai
-  `DB::transaction` + `lockForUpdate()` dan tabel counter per kategori/tahun.
-- Dashboard, daftar, detail, label, dan scan membaca data dari database.
+- CRUD master data, CRUD barang, dan `ItemCodeGenerator` atomik.
+- Lifecycle: transaksi masuk/keluar, mutasi ruangan, assignment/pengembalian, service,
+  serta log scan QR (`scan_logs`).
+- Label QR/barcode asli (Bacon + Picqer), DomPDF Thermal 50×30 & A4 grid,
+  dan scanner kamera `html5-qrcode`.
+- `DepreciationService` resmi: penyusutan bulanan, akumulasi, nilai buku, sisa umur.
+  Dipakai dashboard, detail barang, dan laporan penyusutan.
+- Alert stok menipis di dashboard, lonceng topbar, badge navigasi, dan filter
+  `?type=consumable&low_stock=1` pada daftar barang.
+- Laporan aset, mutasi, dan penyusutan dengan filter + export `.xlsx`
+  (`maatwebsite/excel`) dan PDF (DomPDF), termasuk periode, ringkasan filter,
+  dan baris total.
 
-## Yang masih dummy / menunggu fase berikutnya
-- CRUD transaksi masuk/keluar, mutasi ruangan, assignment, dan service (Fase 3).
-- QR/barcode masih visual deterministik; encoder nyata, DomPDF, dan `html5-qrcode`
-  masuk Fase 3.
-- Perhitungan nilai buku pada tampilan memakai rumus straight line sederhana.
-  `DepreciationService` resmi dan export laporan masuk Fase 4.
-- Penggantian password mandiri / reset password belum tersedia.
+## Yang belum tersedia
+
+- Final sign-off Project Owner untuk Fase 4 (gate PRD masih terbuka).
+- Penggantian password mandiri / reset password.
+- Integrasi email/notifikasi eksternal untuk alert stok.
 
 ## Verifikasi
 
@@ -104,6 +117,10 @@ php artisan route:list --except-vendor
 ```
 
 Test berjalan di SQLite `:memory:` (`phpunit.xml`) sehingga tidak menyentuh database MySQL lokal.
+Export `.xlsx` membutuhkan `ext-zip` aktif juga saat test.
 
 ## Phase gate
-Fase 2 berhenti di sini dan **menunggu approval eksplisit Project Owner** sebelum Fase 3.
+
+Fase 4 sudah diimplementasikan. Pekerjaan berhenti di sini dan **menunggu
+Final Sign-Off Project Owner** di `PRD.md` sebelum pekerjaan lanjutan di luar
+lingkup Fase 4 dimulai.

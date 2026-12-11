@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ItemRequest;
 use App\Models\Category;
 use App\Models\Item;
+use App\Models\ScanLog;
 use App\Services\ItemCodeGenerator;
 use App\Support\InventoryData;
 use Illuminate\Contracts\View\View;
@@ -16,7 +17,7 @@ class ItemController extends Controller
 {
     public function index(Request $request): View
     {
-        $filters = $request->only(['q', 'category', 'room', 'type', 'condition']);
+        $filters = $request->only(['q', 'category', 'room', 'type', 'condition', 'low_stock']);
         $items = InventoryData::paginateItems($filters, 9);
 
         return view('items.index', [
@@ -130,12 +131,20 @@ class ItemController extends Controller
     }
 
     /**
-     * Landing page for a scanned QR code. Fase 3 adds scan logging.
+     * Landing page for a scanned QR code. Each visit is written to scan_logs.
      */
-    public function scan(string $item_code): RedirectResponse
+    public function scan(Request $request, string $item_code): RedirectResponse
     {
         $item = InventoryData::item($item_code);
         abort_if($item === null, 404, 'Kode barang tidak ditemukan.');
+
+        ScanLog::create([
+            'item_id' => $item['id'],
+            'user_id' => $request->user()?->id,
+            'scanned_at' => now(),
+            'ip_address' => $request->ip(),
+            'user_agent' => mb_substr((string) $request->userAgent(), 0, 255),
+        ]);
 
         return redirect()->route('items.show', ['item_code' => $item['item_code']]);
     }

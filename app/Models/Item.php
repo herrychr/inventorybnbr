@@ -81,6 +81,11 @@ class Item extends Model
         return $this->hasMany(InventoryTransaction::class);
     }
 
+    public function scanLogs(): HasMany
+    {
+        return $this->hasMany(ScanLog::class);
+    }
+
     public function isConsumable(): bool
     {
         return $this->item_type === 'consumable';

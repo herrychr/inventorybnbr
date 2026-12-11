@@ -4,6 +4,10 @@
 @section('topbar-title', 'Detail Barang')
 
 @section('content')
+    @php
+        $activeAssignment = collect($assignments)->firstWhere('is_active', true);
+    @endphp
+
     <div x-data="{ tab: 'ringkasan' }">
         <a href="{{ route('items.index') }}" class="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-slate-900">
             <x-icon name="arrow-left" class="h-4 w-4" />
@@ -47,10 +51,17 @@
                     <x-icon name="transfer" class="h-4 w-4" />
                     Pindah Ruangan
                 </button>
-                <button type="button" class="btn btn-secondary touch-target" @click="$dispatch('open-modal', 'service')" x-show="$store.demo.can('service.manage') || $store.demo.can('service.report')" x-cloak>
-                    <x-icon name="wrench" class="h-4 w-4" />
-                    Lapor Service
-                </button>
+                @if ($item['item_type'] === 'asset')
+                    <button type="button" class="btn btn-secondary touch-target" @click="$dispatch('open-modal', 'service')" x-show="$store.demo.can('service.manage') || $store.demo.can('service.report')" x-cloak>
+                        <x-icon name="wrench" class="h-4 w-4" />
+                        Lapor Service
+                    </button>
+                @else
+                    <button type="button" class="btn btn-secondary touch-target" @click="$dispatch('open-modal', 'stock')" x-show="$store.demo.can('items.edit')" x-cloak>
+                        <x-icon name="refresh" class="h-4 w-4" />
+                        Catat Stok
+                    </button>
+                @endif
                 <a href="{{ route('labels.index', ['items' => $item['item_code']]) }}" class="btn btn-primary touch-target" x-show="$store.demo.can('labels')" x-cloak>
                     <x-icon name="printer" class="h-4 w-4" />
                     Cetak Ulang
@@ -137,16 +148,17 @@
                                     </div>
                                     <div>
                                         <dt class="text-[10px] uppercase tracking-wider text-emerald-700/60">Akumulasi penyusutan</dt>
-                                        <dd class="mt-0.5 text-xs font-semibold tabular-nums text-slate-800">{{ rupiah($item['price'] - $item['book_value']) }}</dd>
+                                        <dd class="mt-0.5 text-xs font-semibold tabular-nums text-slate-800">{{ rupiah($item['accumulated_depreciation']) }}</dd>
                                     </div>
                                     <div>
-                                        <dt class="text-[10px] uppercase tracking-wider text-emerald-700/60">Nilai residu</dt>
-                                        <dd class="mt-0.5 text-xs font-semibold tabular-nums text-slate-800">{{ rupiah($item['salvage_value']) }}</dd>
+                                        <dt class="text-[10px] uppercase tracking-wider text-emerald-700/60">Sisa umur</dt>
+                                        <dd class="mt-0.5 text-xs font-semibold tabular-nums text-slate-800">{{ angka($item['remaining_life_months']) }} bulan</dd>
                                     </div>
                                 </dl>
 
                                 <p class="mt-3 text-[10px] leading-5 text-emerald-700/60">
-                                    Angka dihitung dari data barang di database. Perhitungan resmi via DepreciationService diterapkan di Fase 4.
+                                    Dihitung otomatis oleh DepreciationService (straight-line) per {{ tanggal_id(now()->toDateString(), 'd F Y') }}.
+                                    Nilai residu {{ rupiah($item['salvage_value']) }}.
                                 </p>
                             </div>
                         @endif
@@ -189,6 +201,9 @@
                                             <th class="table-th">Tanggal Kembali</th>
                                             <th class="table-th">Kondisi</th>
                                             <th class="table-th">Status</th>
+                                            @if (auth()->user()->isAdmin())
+                                                <th class="table-th text-right">Aksi</th>
+                                            @endif
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-slate-50">
@@ -198,7 +213,7 @@
                                                     <span class="block text-xs font-semibold text-slate-900">{{ $assignment['user_name'] }}</span>
                                                     <span class="mt-0.5 block text-[10px] text-slate-400">{{ $assignment['department'] }}</span>
                                                     @if ($assignment['notes'])
-                                                        <span class="mt-1 block max-w-xs text-[10px] leading-4 text-slate-400">{{ $assignment['notes'] }}</span>
+                                                        <span class="mt-1 block max-w-xs whitespace-pre-line text-[10px] leading-4 text-slate-400">{{ $assignment['notes'] }}</span>
                                                     @endif
                                                 </td>
                                                 <td class="table-td text-xs tabular-nums">{{ tanggal_id($assignment['assigned_date']) }}</td>
@@ -209,6 +224,20 @@
                                                 <td class="table-td">
                                                     <x-badge :tone="$assignment['is_active'] ? 'emerald' : 'slate'">{{ $assignment['is_active'] ? 'Aktif' : 'Selesai' }}</x-badge>
                                                 </td>
+                                                @if (auth()->user()->isAdmin())
+                                                    <td class="table-td text-right">
+                                                        @if ($assignment['is_active'])
+                                                            <button
+                                                                type="button"
+                                                                class="icon-btn h-8 w-8"
+                                                                aria-label="Kembalikan aset dari {{ $assignment['user_name'] }}"
+                                                                @click="$dispatch('open-modal', 'return-assignment')"
+                                                            >
+                                                                <x-icon name="arrow-left" class="h-4 w-4" />
+                                                            </button>
+                                                        @endif
+                                                    </td>
+                                                @endif
                                             </tr>
                                         @endforeach
                                     </tbody>
@@ -306,7 +335,7 @@
                                             @elseif ($transaction['transaction_type'] === 'OUT')
                                                 <p class="mt-2 text-xs font-semibold text-slate-800">Keluar dari {{ $transaction['from_room_name'] ?? '-' }}</p>
                                             @else
-                                                <p class="mt-2 text-xs font-semibold text-slate-800">Penyesuaian stok / data</p>
+                                                <p class="mt-2 text-xs font-semibold text-slate-800">Stok disesuaikan menjadi {{ angka($transaction['quantity']) }} {{ $item['unit'] }}</p>
                                             @endif
                                             @if ($transaction['notes'])
                                                 <p class="mt-1 text-[11px] leading-5 text-slate-500">{{ $transaction['notes'] }}</p>
@@ -326,11 +355,11 @@
                 <div class="card p-5">
                     <div class="flex items-center justify-between gap-2">
                         <h2 class="text-sm font-bold text-slate-900">Label &amp; QR</h2>
-                        <x-badge tone="emerald">Prototipe</x-badge>
+                        <x-badge tone="emerald">QR aktif</x-badge>
                     </div>
 
                     <div class="mt-4 flex flex-col items-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-5">
-                        <x-qr-mark :code="$item['item_code']" class="h-36 w-36" />
+                        <x-qr-mark :code="$item['item_code']" :payload="$item['scan_url']" class="h-36 w-36" />
                         <p class="mt-3 font-mono text-sm font-bold tracking-wide text-slate-900">{{ $item['item_code'] }}</p>
                         <p class="mt-0.5 text-[10px] text-slate-400">Scan untuk membuka detail barang</p>
                     </div>
@@ -369,14 +398,36 @@
                             <x-icon name="chevron-right" class="h-4 w-4 shrink-0 text-slate-300" />
                         </button>
 
-                        <button type="button" class="flex w-full items-center gap-3 rounded-xl border border-slate-100 px-3 py-3 text-left transition hover:bg-slate-50 touch-target" @click="$dispatch('open-modal', 'assign')" x-show="$store.demo.can('items.edit')" x-cloak>
-                            <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600"><x-icon name="user" class="h-4 w-4" /></span>
-                            <span class="min-w-0 flex-1">
-                                <span class="block text-xs font-semibold text-slate-900">Serahkan Aset</span>
-                                <span class="block text-[10px] text-slate-400">Assign ke karyawan</span>
-                            </span>
-                            <x-icon name="chevron-right" class="h-4 w-4 shrink-0 text-slate-300" />
-                        </button>
+                        @if ($item['item_type'] === 'asset')
+                            <button type="button" class="flex w-full items-center gap-3 rounded-xl border border-slate-100 px-3 py-3 text-left transition hover:bg-slate-50 touch-target" @click="$dispatch('open-modal', 'assign')" x-show="$store.demo.can('items.edit')" x-cloak>
+                                <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600"><x-icon name="user" class="h-4 w-4" /></span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block text-xs font-semibold text-slate-900">Serahkan Aset</span>
+                                    <span class="block text-[10px] text-slate-400">Assign ke karyawan</span>
+                                </span>
+                                <x-icon name="chevron-right" class="h-4 w-4 shrink-0 text-slate-300" />
+                            </button>
+
+                            @if ($activeAssignment && auth()->user()->isAdmin())
+                                <button type="button" class="flex w-full items-center gap-3 rounded-xl border border-slate-100 px-3 py-3 text-left transition hover:bg-slate-50 touch-target" @click="$dispatch('open-modal', 'return-assignment')">
+                                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600"><x-icon name="arrow-left" class="h-4 w-4" /></span>
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block text-xs font-semibold text-slate-900">Kembalikan Aset</span>
+                                        <span class="block text-[10px] text-slate-400">Dari {{ $activeAssignment['user_name'] }}</span>
+                                    </span>
+                                    <x-icon name="chevron-right" class="h-4 w-4 shrink-0 text-slate-300" />
+                                </button>
+                            @endif
+                        @else
+                            <button type="button" class="flex w-full items-center gap-3 rounded-xl border border-slate-100 px-3 py-3 text-left transition hover:bg-slate-50 touch-target" @click="$dispatch('open-modal', 'stock')" x-show="$store.demo.can('items.edit')" x-cloak>
+                                <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-violet-50 text-violet-600"><x-icon name="refresh" class="h-4 w-4" /></span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block text-xs font-semibold text-slate-900">Catat Transaksi Stok</span>
+                                    <span class="block text-[10px] text-slate-400">Masuk, keluar, atau stok opname</span>
+                                </span>
+                                <x-icon name="chevron-right" class="h-4 w-4 shrink-0 text-slate-300" />
+                            </button>
+                        @endif
 
                         <button type="button" class="flex w-full items-center gap-3 rounded-xl border border-slate-100 px-3 py-3 text-left transition hover:bg-slate-50 touch-target" @click="$dispatch('open-modal', 'service')" x-show="$store.demo.can('service.manage') || $store.demo.can('service.report')" x-cloak>
                             <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-rose-600"><x-icon name="wrench" class="h-4 w-4" /></span>
@@ -423,29 +474,45 @@
         </div>
 
         {{-- Modals --}}
-        <x-modal name="transfer" title="Pindah Ruangan" subtitle="Mutasi lokasi barang akan tercatat sebagai transaksi TRANSFER.">
-            <form id="transfer-form" class="space-y-4" @submit.prevent="$dispatch('close-modal', 'transfer'); $store.toast.push('Mutasi ruangan tersimpan otomatis di Fase 3.')">
+        <x-modal
+            name="transfer"
+            title="Pindah Ruangan"
+            subtitle="Mutasi lokasi barang akan tercatat sebagai transaksi TRANSFER."
+            :auto-open="$errors->hasAny(['transfer_room_id', 'transfer_date', 'transfer_notes'])"
+        >
+            <form id="transfer-form" method="POST" action="{{ route('items.transfer', $item['id']) }}" class="space-y-4">
+                @csrf
+                <input type="hidden" name="redirect_to" value="item">
                 <div>
                     <label class="label">Dari Ruangan</label>
                     <input type="text" readonly value="{{ $item['room_name'] }}" class="input bg-slate-50 text-slate-500">
                 </div>
                 <div>
-                    <label class="label" for="to_room">Ke Ruangan</label>
-                    <select id="to_room" class="select" required>
+                    <label class="label" for="transfer_room_id">Ke Ruangan</label>
+                    <select id="transfer_room_id" name="transfer_room_id" class="select" required>
                         <option value="">Pilih ruangan tujuan</option>
                         @foreach ($rooms as $room)
                             @continue($room['id'] === $item['room_id'])
-                            <option value="{{ $room['id'] }}">{{ $room['name'] }} · {{ $room['room_code'] }}</option>
+                            <option value="{{ $room['id'] }}" @selected((string) old('transfer_room_id') === (string) $room['id'])>{{ $room['name'] }} · {{ $room['room_code'] }}</option>
                         @endforeach
                     </select>
+                    @error('transfer_room_id')
+                        <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                    @enderror
                 </div>
                 <div>
                     <label class="label" for="transfer_date">Tanggal Mutasi</label>
-                    <input id="transfer_date" type="date" value="{{ now()->toDateString() }}" class="input">
+                    <input id="transfer_date" name="transfer_date" type="date" value="{{ old('transfer_date', now()->toDateString()) }}" class="input">
+                    @error('transfer_date')
+                        <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                    @enderror
                 </div>
                 <div>
                     <label class="label" for="transfer_notes">Catatan</label>
-                    <textarea id="transfer_notes" rows="2" class="textarea" placeholder="Alasan perpindahan, PIC, atau informasi lain..."></textarea>
+                    <textarea id="transfer_notes" name="transfer_notes" rows="2" class="textarea" placeholder="Alasan perpindahan, PIC, atau informasi lain...">{{ old('transfer_notes') }}</textarea>
+                    @error('transfer_notes')
+                        <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                    @enderror
                 </div>
             </form>
             <x-slot:footer>
@@ -454,84 +521,235 @@
             </x-slot:footer>
         </x-modal>
 
-        <x-modal name="service" title="Lapor Service" subtitle="Catat kerusakan dan proses perbaikan barang.">
-            <form id="service-form" class="space-y-4" @submit.prevent="$dispatch('close-modal', 'service'); $store.toast.push('Input laporan service aktif di Fase 3.')">
-                <div>
-                    <label class="label">Barang</label>
-                    <input type="text" readonly value="{{ $item['name'] }} · {{ $item['item_code'] }}" class="input bg-slate-50 text-slate-500">
-                </div>
-                <div class="grid gap-4 sm:grid-cols-2">
+        @if ($item['item_type'] === 'asset')
+            <x-modal
+                name="service"
+                title="Lapor Service"
+                subtitle="Catat kerusakan dan proses perbaikan barang."
+                :auto-open="$errors->hasAny(['maintenance_item_id', 'service_date', 'service_status', 'service_issue', 'service_vendor', 'service_cost'])"
+            >
+                <form id="service-form" method="POST" action="{{ route('maintenances.store') }}" class="space-y-4">
+                    @csrf
+                    <input type="hidden" name="maintenance_item_id" value="{{ $item['id'] }}">
+                    <input type="hidden" name="redirect_to" value="item">
                     <div>
-                        <label class="label" for="service_date">Tanggal Lapor</label>
-                        <input id="service_date" type="date" value="{{ now()->toDateString() }}" class="input">
+                        <label class="label">Barang</label>
+                        <input type="text" readonly value="{{ $item['name'] }} · {{ $item['item_code'] }}" class="input bg-slate-50 text-slate-500">
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="label" for="service_date">Tanggal Lapor</label>
+                            <input id="service_date" name="service_date" type="date" value="{{ old('service_date', now()->toDateString()) }}" class="input" required>
+                            @error('service_date')
+                                <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            <label class="label" for="service_status">Status</label>
+                            <select id="service_status" name="service_status" class="select" required>
+                                <option value="pending" @selected(old('service_status') === 'pending')>Pending</option>
+                                <option value="in_progress" @selected(old('service_status') === 'in_progress')>In Progress</option>
+                            </select>
+                            @error('service_status')
+                                <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
                     </div>
                     <div>
-                        <label class="label" for="service_status">Status</label>
-                        <select id="service_status" class="select">
-                            <option value="pending">Pending</option>
-                            <option value="in_progress">In Progress</option>
-                        </select>
+                        <label class="label" for="service_issue">Keluhan / Kerusakan</label>
+                        <textarea id="service_issue" name="service_issue" rows="3" class="textarea" placeholder="Jelaskan gejala kerusakan..." required>{{ old('service_issue') }}</textarea>
+                        @error('service_issue')
+                            <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                        @enderror
                     </div>
-                </div>
-                <div>
-                    <label class="label" for="issue">Keluhan / Kerusakan</label>
-                    <textarea id="issue" rows="3" class="textarea" placeholder="Jelaskan gejala kerusakan..." required></textarea>
-                </div>
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <label class="label" for="vendor">Vendor Perbaikan</label>
-                        <input id="vendor" type="text" class="input" placeholder="Opsional">
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="label" for="service_vendor">Vendor Perbaikan</label>
+                            <input id="service_vendor" name="service_vendor" type="text" value="{{ old('service_vendor') }}" class="input" placeholder="Opsional">
+                            @error('service_vendor')
+                                <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            <label class="label" for="service_cost">Estimasi Biaya (Rp)</label>
+                            <input id="service_cost" name="service_cost" type="number" min="0" step="1000" value="{{ old('service_cost', 0) }}" class="input tabular-nums" placeholder="0">
+                            @error('service_cost')
+                                <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
                     </div>
-                    <div>
-                        <label class="label" for="cost">Estimasi Biaya (Rp)</label>
-                        <input id="cost" type="number" min="0" step="1000" class="input tabular-nums" placeholder="0">
-                    </div>
-                </div>
-            </form>
-            <x-slot:footer>
-                <button type="button" class="btn btn-secondary" @click="$dispatch('close-modal', 'service')">Batal</button>
-                <button type="submit" form="service-form" class="btn btn-primary">Simpan Laporan</button>
-            </x-slot:footer>
-        </x-modal>
+                </form>
+                <x-slot:footer>
+                    <button type="button" class="btn btn-secondary" @click="$dispatch('close-modal', 'service')">Batal</button>
+                    <button type="submit" form="service-form" class="btn btn-primary">Simpan Laporan</button>
+                </x-slot:footer>
+            </x-modal>
 
-        <x-modal name="assign" title="Serahkan Aset" subtitle="Tracking serah terima aset ke karyawan.">
-            <form id="assign-form" class="space-y-4" @submit.prevent="$dispatch('close-modal', 'assign'); $store.toast.push('Serah terima aset aktif di Fase 3.')">
-                <div>
-                    <label class="label">Barang</label>
-                    <input type="text" readonly value="{{ $item['name'] }} · {{ $item['item_code'] }}" class="input bg-slate-50 text-slate-500">
-                </div>
-                <div>
-                    <label class="label" for="assign_user">Karyawan</label>
-                    <select id="assign_user" class="select" required>
-                        <option value="">Pilih karyawan</option>
-                        @foreach ($users as $user)
-                            <option value="{{ $user['id'] }}">{{ $user['name'] }} · {{ $user['department'] }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="grid gap-4 sm:grid-cols-2">
+            <x-modal
+                name="assign"
+                title="Serahkan Aset"
+                subtitle="Tracking serah terima aset ke karyawan."
+                :auto-open="$errors->hasAny(['assign_user_id', 'assign_date', 'assign_condition', 'assign_notes'])"
+            >
+                <form id="assign-form" method="POST" action="{{ route('assignments.store', $item['id']) }}" class="space-y-4">
+                    @csrf
+                    <input type="hidden" name="redirect_to" value="item">
                     <div>
-                        <label class="label" for="assign_date">Tanggal Serah</label>
-                        <input id="assign_date" type="date" value="{{ now()->toDateString() }}" class="input">
+                        <label class="label">Barang</label>
+                        <input type="text" readonly value="{{ $item['name'] }} · {{ $item['item_code'] }}" class="input bg-slate-50 text-slate-500">
                     </div>
                     <div>
-                        <label class="label" for="assign_condition">Kondisi Saat Serah</label>
-                        <select id="assign_condition" class="select">
-                            <option value="baik">Baik</option>
-                            <option value="rusak_ringan">Rusak Ringan</option>
-                            <option value="rusak_berat">Rusak Berat</option>
+                        <label class="label" for="assign_user_id">Karyawan</label>
+                        <select id="assign_user_id" name="assign_user_id" class="select" required>
+                            <option value="">Pilih karyawan</option>
+                            @foreach ($users as $user)
+                                <option value="{{ $user['id'] }}" @selected((string) old('assign_user_id') === (string) $user['id'])>{{ $user['name'] }} · {{ $user['department'] }}</option>
+                            @endforeach
                         </select>
+                        @error('assign_user_id')
+                            <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                        @enderror
                     </div>
-                </div>
-                <div>
-                    <label class="label" for="assign_notes">Catatan</label>
-                    <textarea id="assign_notes" rows="2" class="textarea" placeholder="Keperluan, durasi, atau catatan serah terima..."></textarea>
-                </div>
-            </form>
-            <x-slot:footer>
-                <button type="button" class="btn btn-secondary" @click="$dispatch('close-modal', 'assign')">Batal</button>
-                <button type="submit" form="assign-form" class="btn btn-primary">Simpan Assignment</button>
-            </x-slot:footer>
-        </x-modal>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="label" for="assign_date">Tanggal Serah</label>
+                            <input id="assign_date" name="assign_date" type="date" value="{{ old('assign_date', now()->toDateString()) }}" class="input" required>
+                            @error('assign_date')
+                                <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            <label class="label" for="assign_condition">Kondisi Saat Serah</label>
+                            <select id="assign_condition" name="assign_condition" class="select" required>
+                                <option value="baik" @selected(old('assign_condition') === 'baik')>Baik</option>
+                                <option value="rusak_ringan" @selected(old('assign_condition') === 'rusak_ringan')>Rusak Ringan</option>
+                                <option value="rusak_berat" @selected(old('assign_condition') === 'rusak_berat')>Rusak Berat</option>
+                            </select>
+                            @error('assign_condition')
+                                <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+                    <div>
+                        <label class="label" for="assign_notes">Catatan</label>
+                        <textarea id="assign_notes" name="assign_notes" rows="2" class="textarea" placeholder="Keperluan, durasi, atau catatan serah terima...">{{ old('assign_notes') }}</textarea>
+                        @error('assign_notes')
+                            <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </form>
+                <x-slot:footer>
+                    <button type="button" class="btn btn-secondary" @click="$dispatch('close-modal', 'assign')">Batal</button>
+                    <button type="submit" form="assign-form" class="btn btn-primary">Simpan Assignment</button>
+                </x-slot:footer>
+            </x-modal>
+
+            @if ($activeAssignment && auth()->user()->isAdmin())
+                <x-modal
+                    name="return-assignment"
+                    title="Kembalikan Aset"
+                    subtitle="Catat pengembalian aset dari {{ $activeAssignment['user_name'] }}."
+                    :auto-open="$errors->hasAny(['return_date', 'return_condition', 'return_notes'])"
+                >
+                    <form id="return-form" method="POST" action="{{ route('assignments.return', $activeAssignment['id']) }}" class="space-y-4">
+                        @csrf
+                        @method('PATCH')
+                        <input type="hidden" name="redirect_to" value="item">
+                        <div>
+                            <label class="label">Pemegang Saat Ini</label>
+                            <input type="text" readonly value="{{ $activeAssignment['user_name'] }} · {{ $activeAssignment['department'] }}" class="input bg-slate-50 text-slate-500">
+                        </div>
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div>
+                                <label class="label" for="return_date">Tanggal Kembali</label>
+                                <input id="return_date" name="return_date" type="date" value="{{ old('return_date', now()->toDateString()) }}" class="input" required>
+                                @error('return_date')
+                                    <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div>
+                                <label class="label" for="return_condition">Kondisi Saat Kembali</label>
+                                <select id="return_condition" name="return_condition" class="select" required>
+                                    <option value="baik" @selected(old('return_condition') === 'baik')>Baik</option>
+                                    <option value="rusak_ringan" @selected(old('return_condition') === 'rusak_ringan')>Rusak Ringan</option>
+                                    <option value="rusak_berat" @selected(old('return_condition') === 'rusak_berat')>Rusak Berat</option>
+                                    <option value="hilang" @selected(old('return_condition') === 'hilang')>Hilang</option>
+                                </select>
+                                @error('return_condition')
+                                    <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                                @enderror
+                            </div>
+                        </div>
+                        <div>
+                            <label class="label" for="return_notes">Catatan Pengembalian</label>
+                            <textarea id="return_notes" name="return_notes" rows="2" class="textarea" placeholder="Kondisi akhir, kelengkapan, atau catatan lain...">{{ old('return_notes') }}</textarea>
+                            @error('return_notes')
+                                <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </form>
+                    <x-slot:footer>
+                        <button type="button" class="btn btn-secondary" @click="$dispatch('close-modal', 'return-assignment')">Batal</button>
+                        <button type="submit" form="return-form" class="btn btn-primary">Catat Pengembalian</button>
+                    </x-slot:footer>
+                </x-modal>
+            @endif
+        @else
+            <x-modal
+                name="stock"
+                title="Catat Transaksi Stok"
+                subtitle="Barang masuk, keluar, atau penyesuaian hasil stock opname."
+                :auto-open="$errors->hasAny(['stock_item_id', 'stock_type', 'stock_quantity', 'stock_date', 'stock_notes'])"
+            >
+                <form id="stock-form" method="POST" action="{{ route('transactions.store') }}" class="space-y-4">
+                    @csrf
+                    <input type="hidden" name="stock_item_id" value="{{ $item['id'] }}">
+                    <input type="hidden" name="redirect_to" value="item">
+                    <div>
+                        <label class="label">Barang</label>
+                        <input type="text" readonly value="{{ $item['name'] }} · stok {{ $item['stock'] }} {{ $item['unit'] }}" class="input bg-slate-50 text-slate-500">
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="label" for="stock_type">Jenis Transaksi</label>
+                            <select id="stock_type" name="stock_type" class="select" required>
+                                <option value="IN" @selected(old('stock_type') === 'IN')>Barang Masuk (IN)</option>
+                                <option value="OUT" @selected(old('stock_type') === 'OUT')>Barang Keluar (OUT)</option>
+                                <option value="ADJUSTMENT" @selected(old('stock_type') === 'ADJUSTMENT')>Stok Opname (ADJUSTMENT)</option>
+                            </select>
+                            @error('stock_type')
+                                <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            <label class="label" for="stock_quantity">Jumlah</label>
+                            <input id="stock_quantity" name="stock_quantity" type="number" min="0" step="1" value="{{ old('stock_quantity', 1) }}" class="input tabular-nums" required>
+                            <p class="mt-1 text-[10px] text-slate-400">Untuk stok opname, isi stok akhir hasil hitung fisik.</p>
+                            @error('stock_quantity')
+                                <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+                    <div>
+                        <label class="label" for="stock_date">Tanggal Transaksi</label>
+                        <input id="stock_date" name="stock_date" type="date" value="{{ old('stock_date', now()->toDateString()) }}" class="input">
+                        @error('stock_date')
+                            <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label class="label" for="stock_notes">Catatan</label>
+                        <textarea id="stock_notes" name="stock_notes" rows="2" class="textarea" placeholder="Keterangan pemakaian, pembelian, atau hasil opname...">{{ old('stock_notes') }}</textarea>
+                        @error('stock_notes')
+                            <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </form>
+                <x-slot:footer>
+                    <button type="button" class="btn btn-secondary" @click="$dispatch('close-modal', 'stock')">Batal</button>
+                    <button type="submit" form="stock-form" class="btn btn-primary">Simpan Transaksi</button>
+                </x-slot:footer>
+            </x-modal>
+        @endif
     </div>
 @endsection

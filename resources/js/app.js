@@ -1,28 +1,8 @@
 import './bootstrap';
 import Alpine from 'alpinejs';
+import { Html5Qrcode } from 'html5-qrcode';
 
 window.Alpine = Alpine;
-
-/* -------------------------------------------------------------------------- */
-/*  Storage helpers                                                           */
-/* -------------------------------------------------------------------------- */
-
-function readStorageJson(key, fallback) {
-    try {
-        const raw = window.localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-    } catch {
-        return fallback;
-    }
-}
-
-function writeStorageJson(key, value) {
-    try {
-        window.localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-        // Ignore storage failures in private windows / blocked storage.
-    }
-}
 
 /* -------------------------------------------------------------------------- */
 /*  Global formatting helpers used by the Blade views                         */
@@ -32,122 +12,6 @@ window.formatRupiah = (value) =>
     'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(value) || 0);
 
 window.formatNumber = (value) => new Intl.NumberFormat('id-ID').format(Number(value) || 0);
-
-window.notifyPrototype = (message = 'Mode Prototype - data tidak disimpan.') => {
-    if (window.Alpine?.store('toast')) {
-        window.Alpine.store('toast').push(message, 'info');
-    }
-};
-
-window.prototypeSubmit = (event, message) => {
-    event.preventDefault();
-    window.notifyPrototype(message);
-};
-
-/* -------------------------------------------------------------------------- */
-/*  Prototype QR / barcode renderers (deterministic, not real encoders)        */
-/* -------------------------------------------------------------------------- */
-
-function hashCode(value) {
-    let hash = 0;
-    const text = String(value);
-
-    for (let index = 0; index < text.length; index += 1) {
-        hash = (Math.imul(31, hash) + text.charCodeAt(index)) | 0;
-    }
-
-    return Math.abs(hash) || 1;
-}
-
-function seededRandom(seed) {
-    let state = seed >>> 0;
-
-    return () => {
-        state = (Math.imul(state, 1103515245) + 12345) >>> 0;
-        return state / 4294967296;
-    };
-}
-
-window.qrSvg = function qrSvg(code) {
-    const size = 21;
-    const modules = Array.from({ length: size }, () => Array(size).fill(0));
-    const reserved = Array.from({ length: size }, () => Array(size).fill(0));
-    const random = seededRandom(hashCode(code));
-
-    const reserveFinder = (top, left) => {
-        for (let row = -1; row <= 7; row += 1) {
-            for (let column = -1; column <= 7; column += 1) {
-                const targetRow = top + row;
-                const targetColumn = left + column;
-
-                if (targetRow < 0 || targetRow >= size || targetColumn < 0 || targetColumn >= size) {
-                    continue;
-                }
-
-                reserved[targetRow][targetColumn] = 1;
-
-                if (row < 0 || row > 6 || column < 0 || column > 6) {
-                    modules[targetRow][targetColumn] = 0;
-                    continue;
-                }
-
-                const isBorder = row === 0 || row === 6 || column === 0 || column === 6;
-                const isCenter = row >= 2 && row <= 4 && column >= 2 && column <= 4;
-                modules[targetRow][targetColumn] = isBorder || isCenter ? 1 : 0;
-            }
-        }
-    };
-
-    reserveFinder(0, 0);
-    reserveFinder(0, size - 7);
-    reserveFinder(size - 7, 0);
-
-    for (let index = 8; index < size - 8; index += 1) {
-        reserved[6][index] = 1;
-        reserved[index][6] = 1;
-        modules[6][index] = index % 2 === 0 ? 1 : 0;
-        modules[index][6] = index % 2 === 0 ? 1 : 0;
-    }
-
-    for (let row = 0; row < size; row += 1) {
-        for (let column = 0; column < size; column += 1) {
-            if (!reserved[row][column]) {
-                modules[row][column] = random() < 0.46 ? 1 : 0;
-            }
-        }
-    }
-
-    let rects = '';
-
-    for (let row = 0; row < size; row += 1) {
-        for (let column = 0; column < size; column += 1) {
-            if (modules[row][column]) {
-                rects += `<rect x="${column + 2}" y="${row + 2}" width="1" height="1"/>`;
-            }
-        }
-    }
-
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25" class="h-full w-full" role="img" aria-label="QR prototipe"><rect width="25" height="25" fill="#ffffff"/><g fill="#0b1b33" shape-rendering="crispEdges">${rects}</g></svg>`;
-};
-
-window.barcodeSvg = function barcodeSvg(code) {
-    const random = seededRandom(hashCode(code) + 7919);
-    const bars = [];
-    let x = 0;
-
-    for (let index = 0; index < 54; index += 1) {
-        const width = 1 + Math.floor(random() * 3);
-        const isDark = index % 2 === 0;
-
-        if (isDark) {
-            bars.push(`<rect x="${x}" y="5" width="${width}" height="38"/>`);
-        }
-
-        x += width;
-    }
-
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x + 4} 48" class="h-full w-full" preserveAspectRatio="none" role="img" aria-label="Barcode prototipe"><rect width="${x + 4}" height="48" fill="#ffffff"/><g fill="#0b1b33" shape-rendering="crispEdges" transform="translate(2,0)">${bars.join('')}</g></svg>`;
-};
 
 /* -------------------------------------------------------------------------- */
 /*  Alpine stores + components                                                */
@@ -159,14 +23,18 @@ const ROLE_MATRIX = {
         'items.view',
         'items.create',
         'items.edit',
+        'transactions.view',
+        'transactions.manage',
+        'assignments.manage',
         'labels',
         'scan',
         'master',
         'service.view',
         'service.manage',
+        'reports',
     ],
-    finance: ['dashboard', 'items.view', 'service.view'],
-    staff: ['dashboard', 'items.view', 'scan', 'service.view', 'service.report'],
+    finance: ['dashboard', 'items.view', 'transactions.view', 'service.view', 'reports'],
+    staff: ['dashboard', 'items.view', 'transactions.view', 'scan', 'service.view', 'service.report'],
 };
 
 const ROLE_META = {
@@ -332,13 +200,15 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 
-    Alpine.data('scanPage', (samples = []) => ({
+    Alpine.data('scanPage', (samples = [], recent = [], scanRouteTemplate = '/items/scan/__CODE__') => ({
         status: 'idle',
         error: '',
-        stream: null,
         manualCode: '',
         samples,
-        recent: readStorageJson('demo_scans', []),
+        recent,
+        scanRouteTemplate,
+        scanner: null,
+        redirecting: false,
 
         async startCamera() {
             this.error = '';
@@ -349,51 +219,126 @@ document.addEventListener('alpine:init', () => {
                 return;
             }
 
+            if (this.status === 'loading' || this.status === 'active') {
+                return;
+            }
+
             this.status = 'loading';
+            await this.$nextTick();
 
             try {
-                this.stream = await navigator.mediaDevices.getUserMedia({
-                    audio: false,
-                    video: { facingMode: { ideal: 'environment' } },
-                });
+                if (!this.scanner) {
+                    this.scanner = new Html5Qrcode(this.$refs.reader.id, { verbose: false });
+                }
+
+                await this.scanner.start(
+                    { facingMode: { ideal: 'environment' } },
+                    {
+                        fps: 10,
+                        qrbox: (viewfinderWidth, viewfinderHeight) => {
+                            const edge = Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.72);
+
+                            return { width: edge, height: edge };
+                        },
+                    },
+                    (decodedText) => this.onScanSuccess(decodedText),
+                    () => {},
+                );
 
                 this.status = 'active';
-
-                if (this.$refs.video) {
-                    this.$refs.video.srcObject = this.stream;
-                    this.$refs.video.play().catch(() => {});
-                }
             } catch (error) {
+                await this.stopCamera();
                 this.status = 'denied';
-                this.error =
-                    error?.name === 'NotAllowedError'
-                        ? 'Izin kamera ditolak. Aktifkan izin kamera di browser lalu coba lagi.'
-                        : 'Kamera tidak dapat diakses. Pastikan perangkat memiliki kamera dan halaman dibuka via HTTPS atau localhost.';
+                this.error = this.describeCameraError(error);
             }
         },
 
-        stopCamera() {
-            if (this.stream) {
-                this.stream.getTracks().forEach((track) => track.stop());
+        async stopCamera() {
+            if (this.scanner) {
+                try {
+                    await this.scanner.stop();
+                } catch {
+                    // The scanner may not have started yet; clearing is still safe.
+                }
+
+                try {
+                    this.scanner.clear();
+                } catch {
+                    // Ignore cleanup errors from an already-detached container.
+                }
+
+                this.scanner = null;
             }
 
-            this.stream = null;
             this.status = 'idle';
+        },
 
-            if (this.$refs.video) {
-                this.$refs.video.srcObject = null;
+        onScanSuccess(decodedText) {
+            if (this.redirecting) {
+                return;
             }
+
+            const code = this.resolveCode(decodedText);
+
+            if (!code) {
+                this.error = 'QR tidak dikenali sebagai kode barang Inventori BNBR.';
+                return;
+            }
+
+            this.redirecting = true;
+            window.Alpine?.store('toast')?.push(`QR terbaca: ${code}`, 'info');
+            window.location.href = this.scanCodeUrl(code);
+        },
+
+        resolveCode(text) {
+            const value = String(text ?? '').trim();
+
+            if (!value) {
+                return null;
+            }
+
+            try {
+                const url = new URL(value, window.location.origin);
+                const match = url.pathname.match(/\/items\/scan\/([^/?#]+)/i);
+
+                if (match) {
+                    return decodeURIComponent(match[1]);
+                }
+            } catch {
+                // Not a URL; fall through to the plain-code check.
+            }
+
+            if (/^[A-Z0-9][A-Z0-9-]{2,}$/i.test(value)) {
+                return value.toUpperCase();
+            }
+
+            return null;
+        },
+
+        scanCodeUrl(code) {
+            return this.scanRouteTemplate.replace('__CODE__', encodeURIComponent(code));
+        },
+
+        describeCameraError(error) {
+            if (error?.name === 'NotAllowedError') {
+                return 'Izin kamera ditolak. Aktifkan izin kamera di browser lalu coba lagi.';
+            }
+
+            if (error?.name === 'NotFoundError' || error?.name === 'OverconstrainedError') {
+                return 'Kamera tidak ditemukan. Gunakan input kode manual di bawah.';
+            }
+
+            return 'Kamera tidak dapat diakses. Pastikan perangkat memiliki kamera dan halaman dibuka via HTTPS atau localhost.';
         },
 
         simulateScan(sample = null) {
             const target = sample ?? this.samples[0];
 
             if (!target) {
-                window.notifyPrototype('Belum ada contoh barang untuk simulasi scan.');
+                window.Alpine?.store('toast')?.push('Belum ada contoh barang untuk dibuka.');
                 return;
             }
 
-            this.rememberScan(target);
             window.location.href = target.url;
         },
 
@@ -404,25 +349,7 @@ document.addEventListener('alpine:init', () => {
                 return;
             }
 
-            const target = this.samples.find((sample) => sample.code.toUpperCase() === code);
-
-            if (!target) {
-                window.Alpine.store('toast').push(
-                    `Kode "${code}" tidak ada di data demo. Coba salah satu kode yang tersedia di bawah.`,
-                    'error',
-                );
-                return;
-            }
-
-            this.rememberScan(target);
-            window.location.href = target.url;
-        },
-
-        rememberScan(sample) {
-            const entry = { ...sample, scanned_at: new Date().toISOString() };
-
-            this.recent = [entry, ...this.recent.filter((item) => item.code !== sample.code)].slice(0, 5);
-            writeStorageJson('demo_scans', this.recent);
+            window.location.href = this.scanCodeUrl(code);
         },
 
         formatScanTime(value) {
@@ -434,6 +361,10 @@ document.addEventListener('alpine:init', () => {
             } catch {
                 return value;
             }
+        },
+
+        destroy() {
+            this.stopCamera();
         },
     }));
 
@@ -515,10 +446,13 @@ document.addEventListener('alpine:init', () => {
             this.selected = [];
         },
 
-        printPrototype() {
-            window.notifyPrototype(
-                'Cetak PDF akan aktif di Fase 3. Preview ini hanya untuk review desain stiker.',
-            );
+        printPdf() {
+            if (this.selected.length === 0) {
+                window.Alpine?.store('toast')?.push('Pilih minimal satu barang untuk dicetak.', 'error');
+                return;
+            }
+
+            this.$refs.printForm.submit();
         },
     }));
 });

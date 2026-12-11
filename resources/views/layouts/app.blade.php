@@ -37,7 +37,9 @@
         Lewati ke konten
     </a>
 
-    {{-- Global prototype toast --}}
+    @php($lowStockAlertCount = \App\Support\InventoryData::lowStockCount())
+
+    {{-- Global toast --}}
     <div
         x-data
         x-cloak
@@ -78,7 +80,7 @@
             </div>
         </div>
 
-        <x-nav-menu />
+        <x-nav-menu :low-stock-count="$lowStockAlertCount" />
 
         <div class="shrink-0 border-t border-white/10 p-4">
             <div class="flex items-center gap-3 rounded-xl bg-white/[0.04] p-3">
@@ -128,7 +130,7 @@
                     </span>
                     <div>
                         <p class="text-sm font-bold text-white">Inventori BNBR</p>
-                        <p class="text-[10px] uppercase tracking-[0.16em] text-white/40">Fase 2 · Database</p>
+                        <p class="text-[10px] uppercase tracking-[0.16em] text-white/40">Fase 4 · Finance & reporting</p>
                     </div>
                 </div>
                 <button type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white" @click="sidebarOpen = false" aria-label="Tutup menu">
@@ -136,7 +138,7 @@
                 </button>
             </div>
 
-            <x-nav-menu />
+            <x-nav-menu :low-stock-count="$lowStockAlertCount" />
 
             <div class="shrink-0 border-t border-white/10 p-4">
                 <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/35">Akun aktif</p>
@@ -191,9 +193,17 @@
                         <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari nama / kode barang..." class="input h-10 pl-9 text-xs" aria-label="Cari barang">
                     </form>
 
-                    <button type="button" class="icon-btn h-10 w-10" @click="$store.toast.push('Tidak ada notifikasi baru.')" aria-label="Notifikasi">
+                    <a
+                        href="{{ $lowStockAlertCount > 0 ? route('items.index', ['type' => 'consumable', 'low_stock' => 1]) : route('dashboard') }}"
+                        class="icon-btn relative h-10 w-10"
+                        aria-label="{{ $lowStockAlertCount > 0 ? $lowStockAlertCount.' barang stok menipis' : 'Notifikasi' }}"
+                        title="{{ $lowStockAlertCount > 0 ? $lowStockAlertCount.' barang stok menipis' : 'Tidak ada notifikasi baru' }}"
+                    >
                         <x-icon name="bell" class="h-5 w-5" />
-                    </button>
+                        @if ($lowStockAlertCount > 0)
+                            <span class="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
+                        @endif
+                    </a>
 
                     <div x-data="{ open: false }" class="relative">
                         <button type="button" class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white py-1.5 pl-1.5 pr-3 shadow-sm transition hover:border-slate-300" @click="open = !open">
@@ -236,7 +246,7 @@
             @yield('content')
 
             <footer class="mt-10 flex flex-col gap-1 border-t border-slate-200/70 pt-4 text-[11px] text-slate-400 sm:flex-row sm:items-center sm:justify-between">
-                <p>Fase 2 · Data tersimpan di database MySQL.</p>
+                <p>Fase 4 · Penyusutan, alert stok, dan laporan Excel/PDF.</p>
                 <p>Laravel 13 · Tailwind CSS · Alpine.js</p>
             </footer>
         </main>

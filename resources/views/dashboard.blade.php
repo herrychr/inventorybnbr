@@ -59,6 +59,21 @@
             />
         </div>
 
+        @if ($stats['low_stock'] > 0)
+            <div class="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center">
+                <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                    <x-icon name="warning" class="h-5 w-5" />
+                </span>
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-bold text-amber-900">{{ angka($stats['low_stock']) }} barang habis pakai perlu restock</p>
+                    <p class="mt-0.5 text-xs text-amber-800">Stok sudah menyentuh atau berada di bawah batas minimum. Segera catat transaksi barang masuk.</p>
+                </div>
+                <a href="{{ route('items.index', ['type' => 'consumable', 'low_stock' => 1]) }}" class="btn btn-secondary shrink-0">
+                    Lihat Stok Menipis
+                </a>
+            </div>
+        @endif
+
         <div class="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:gap-8">
             <div class="flex items-center gap-3">
                 <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
@@ -83,7 +98,10 @@
             </div>
 
             <div class="sm:ml-auto">
-                <x-badge tone="violet">Laporan penyusutan · Fase 4</x-badge>
+                <a href="{{ route('reports.depreciation') }}" x-show="$store.demo.can('reports')" x-cloak class="badge bg-violet-50 text-violet-700 transition hover:bg-violet-100">
+                    Laporan penyusutan
+                    <x-icon name="arrow-right" class="h-3 w-3" />
+                </a>
             </div>
         </div>
 
@@ -219,16 +237,15 @@
                                     <p class="text-xs font-bold tabular-nums {{ $item['stock'] < $item['min_stock'] ? 'text-rose-600' : 'text-amber-600' }}">{{ $item['stock'] }} {{ $item['unit'] }}</p>
                                     <p class="text-[10px] text-slate-400">min. {{ $item['min_stock'] }}</p>
                                 </div>
-                                <button
-                                    type="button"
+                                <a
+                                    href="{{ route('items.show', $item['item_code']) }}"
                                     x-show="$store.demo.can('items.edit')"
                                     x-cloak
                                     class="icon-btn h-8 w-8 shrink-0"
-                                    @click="$store.toast.push('Restock cepat {{ $item['name'] }} tersedia lewat transaksi masuk di Fase 3.')"
-                                    aria-label="Restock {{ $item['name'] }}"
+                                    aria-label="Catat transaksi stok {{ $item['name'] }}"
                                 >
                                     <x-icon name="plus" class="h-4 w-4" />
-                                </button>
+                                </a>
                             </div>
                         @endforeach
                     </div>

@@ -30,11 +30,21 @@ class RoleAccessTest extends TestCase
         $this->actingAs($finance)->get('/items')->assertOk();
         $this->actingAs($finance)->get('/items/LPT-2024-0001')->assertOk();
         $this->actingAs($finance)->get('/maintenances')->assertOk();
+        $this->actingAs($finance)->get('/transactions')->assertOk();
+        $this->actingAs($finance)->get('/reports')->assertOk();
+        $this->actingAs($finance)->get('/reports/depreciation')->assertOk();
 
         $this->actingAs($finance)->get('/master/locations')->assertForbidden();
         $this->actingAs($finance)->get('/items/create')->assertForbidden();
         $this->actingAs($finance)->get('/labels')->assertForbidden();
         $this->actingAs($finance)->get('/scan')->assertForbidden();
+        $this->actingAs($finance)
+            ->post('/transactions', [
+                'stock_item_id' => 1,
+                'stock_type' => 'IN',
+                'stock_quantity' => 1,
+            ])
+            ->assertForbidden();
     }
 
     public function test_staff_can_scan_and_view_assets_but_not_manage_master_data(): void
@@ -45,17 +55,19 @@ class RoleAccessTest extends TestCase
         $this->actingAs($staff)->get('/items')->assertOk();
         $this->actingAs($staff)->get('/scan')->assertOk();
         $this->actingAs($staff)->get('/maintenances')->assertOk();
+        $this->actingAs($staff)->get('/transactions')->assertOk();
 
         $this->actingAs($staff)->get('/master/users')->assertForbidden();
         $this->actingAs($staff)->get('/items/create')->assertForbidden();
         $this->actingAs($staff)->get('/labels')->assertForbidden();
+        $this->actingAs($staff)->get('/reports')->assertForbidden();
     }
 
     public function test_admin_can_access_every_protected_area(): void
     {
         $admin = $this->user('admin@inventori.test');
 
-        foreach (['/master/locations', '/master/rooms', '/master/categories', '/master/users', '/items/create', '/labels', '/scan'] as $path) {
+        foreach (['/master/locations', '/master/rooms', '/master/categories', '/master/users', '/items/create', '/labels', '/scan', '/reports', '/reports/depreciation'] as $path) {
             $this->actingAs($admin)->get($path)->assertOk();
         }
     }

@@ -41,6 +41,10 @@
         @apply border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100;
     }
 
+    .btn-sm {
+        @apply gap-1.5 rounded-lg px-3 py-2 text-xs;
+    }
+
     .icon-btn {
         @apply inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:border-slate-300 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2;
     }
@@ -133,6 +137,29 @@
     .scrollbar-thin::-webkit-scrollbar-thumb {
         background-color: theme('colors.slate.300');
         border-radius: 9999px;
+    }
+
+    .qr-mark > img,
+    .barcode-mark > img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+    .barcode-mark > img {
+        height: 2.5rem;
+    }
+
+    #scan-reader {
+        width: 100%;
+        height: 100%;
+    }
+
+    #scan-reader video {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover;
     }
 }
 
