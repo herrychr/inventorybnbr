@@ -104,7 +104,6 @@ Password default wajib diganti sebelum dipakai di produksi.
 
 ## Yang belum tersedia
 
-- Final sign-off Project Owner untuk Fase 4 (gate PRD masih terbuka).
 - Penggantian password mandiri / reset password.
 - Integrasi email/notifikasi eksternal untuk alert stok.
 
@@ -121,6 +120,6 @@ Export `.xlsx` membutuhkan `ext-zip` aktif juga saat test.
 
 ## Phase gate
 
-Fase 4 sudah diimplementasikan. Pekerjaan berhenti di sini dan **menunggu
-Final Sign-Off Project Owner** di `PRD.md` sebelum pekerjaan lanjutan di luar
-lingkup Fase 4 dimulai.
+Fase 4 sudah diimplementasikan dan **Final Sign-Off Project Owner sudah tercatat di `PRD.md`**
+(2026-12-11). Seluruh fase PRD selesai. Pekerjaan baru di luar lingkup PRD memerlukan instruksi
+eksplisit berikutnya dari Project Owner.

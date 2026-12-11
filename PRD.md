@@ -173,7 +173,7 @@ CREATE TABLE asset_maintenances (
 - Log scan QR tersimpan di tabel pendukung `scan_logs`.
 - **Gate Check:** `[x]` **Approved by Project Owner untuk lanjut ke Fase 4**
 
-### Fase 4: Finance, Penyusutan & Reporting *(Approved 2026-12-11 — implemented)*
+### Fase 4: Finance, Penyusutan & Reporting *(Signed Off 2026-12-11)*
 - Implementasi `DepreciationService` *Straight Line* (penyusutan bulanan, akumulasi, nilai buku, sisa umur) sebagai satu-satunya sumber kalkulasi penyusutan. Angka penyusutan di dashboard dan detail barang memakai service ini.
 - Alert stok menipis: banner dashboard, indikator lonceng topbar, badge navigasi, dan filter `low_stock` pada daftar barang.
 - Halaman laporan (khusus `admin` & `finance`): ringkasan laporan, Laporan Aset, Mutasi Ruangan, dan Penyusutan Aset.

@@ -5,11 +5,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project state & hard constraints
 Selalu ikuti PRD.md dan SPEC.md serta tunggu approval sebelum pindah fase.
 
-`PRD.md` and `SPEC.md` are authoritative. Fase 4 has been implemented; the project is currently
-**menunggu Final Sign-Off Project Owner** in `PRD.md`.
+`PRD.md` and `SPEC.md` are authoritative. Fase 4 is implemented and the **Final Sign-Off was
+recorded by the Project Owner in `PRD.md` on 2026-12-11**. All four PRD phases are closed.
 
-- **Phase gate:** Do not start work beyond Fase 4 (new product scope, payments, external
-  integrations, etc.) until the Project Owner records the final sign-off in `PRD.md`.
+- **Phase gate:** Do not begin new product scope (Phase 5, payments, external integrations, etc.)
+  without a new explicit instruction from the Project Owner.
 - Stack is **Laravel 13.x / PHP 8.3 / MySQL 8.0+**, Blade, Tailwind CSS v3, Alpine.js 3, Vite 5.
   PHP must have `ext-zip` enabled for the `.xlsx` report export (`maatwebsite/excel` ^4.0).
 - Local app database is MySQL (`DB_CONNECTION=mysql`, database `inventory_bnbr`). Tests run on
@@ -218,5 +218,5 @@ exports. Fase 3 features remain: atomic transfers + stock transactions, assignme
 maintenance reporting/updates, server-side scan logging, transaction history, real QR/Code128
 encoders, DomPDF label PDFs, and the `html5-qrcode` camera scanner.
 
-Final sign-off is still `[ ]` in `PRD.md`. Stop after Fase 4 work and wait for the Project Owner
-before starting any new scope.
+Final Sign-Off `[x]` was recorded in `PRD.md` on 2026-12-11. All four phases are complete; do not
+start new scope without a new explicit instruction from the Project Owner.
