@@ -158,13 +158,13 @@ CREATE TABLE asset_maintenances (
 - Halaman Detail Barang UI (tab info penyusutan, riwayat pemegang, riwayat *service*, mutasi ruangan).
 - Halaman Form Input Barang, Master Ruangan (`Room`), & Kategori UI.
 - Halaman Cetak Label UI (preview desain stiker QR/Barcode Thermal 50x30mm & A4 Grid) + UI halaman Scan QR.
-- **Gate Check:** `[ ]` **Approved by Project Owner untuk lanjut ke Fase 2**
+- **Gate Check:** `[x]` **Approved by Project Owner untuk lanjut ke Fase 2**
 
 ### Fase 2: Database & Core CRUD *(Menunggu Approval Fase 1)*
 **Target:** Sistem terhubung ke MySQL dan fungsi dasar pengelolaan data berjalan.
 - Setup Laravel Migrations, Models, Seeders, Auth & Role Middleware (`admin`, `finance`, `staff`).
 - CRUD Master Data (`locations`, `rooms`, `categories`, `users`) & CRUD `items` + `ItemCodeGenerator`.
-- **Gate Check:** `[ ]` **Approved by Project Owner untuk lanjut ke Fase 3**
+- **Gate Check:** `[x]` **Approved by Project Owner untuk lanjut ke Fase 3**
 
 ### Fase 3: Tracking Lifecycle & Label Printing (Live) *(Menunggu Approval Fase 2)*
 - Transaksi Masuk/Keluar & Mutasi Pindah Ruangan (`inventory_transactions`).

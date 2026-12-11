@@ -18,6 +18,17 @@
             </x-slot:actions>
         </x-page-header>
 
+        @if ($errors->any())
+            <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[11px] leading-5 text-rose-700">
+                <p class="font-semibold">Periksa kembali isian formulir.</p>
+                <ul class="mt-1 list-disc pl-4">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <div class="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div class="card flex items-center gap-3 p-4">
                 <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600"><x-icon name="category" class="h-5 w-5" /></span>
@@ -57,12 +68,16 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-1">
-                            <button type="button" class="icon-btn h-8 w-8" @click="$dispatch('open-modal', 'category-form')" x-show="$store.demo.can('master')" x-cloak aria-label="Edit {{ $category['name'] }}">
+                            <button type="button" class="icon-btn h-8 w-8" @click="$dispatch('open-modal', 'category-edit-{{ $category['id'] }}')" x-show="$store.demo.can('master')" x-cloak aria-label="Edit {{ $category['name'] }}">
                                 <x-icon name="pencil" class="h-4 w-4" />
                             </button>
-                            <button type="button" class="icon-btn h-8 w-8 hover:border-rose-200 hover:text-rose-600" @click="$store.toast.push('Hapus kategori hanya simulasi. Data tidak berubah.')" x-show="$store.demo.can('master')" x-cloak aria-label="Hapus {{ $category['name'] }}">
-                                <x-icon name="trash" class="h-4 w-4" />
-                            </button>
+                            <form method="POST" action="{{ route('master.categories.destroy', $category['id']) }}" class="inline-flex" onsubmit="return confirm('Hapus kategori ini? Barang terkait akan menjadi tanpa kategori.')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="icon-btn h-8 w-8 hover:border-rose-200 hover:text-rose-600" x-show="$store.demo.can('master')" x-cloak aria-label="Hapus {{ $category['name'] }}">
+                                    <x-icon name="trash" class="h-4 w-4" />
+                                </button>
+                            </form>
                         </div>
                     </div>
 
@@ -90,21 +105,38 @@
             @endforeach
         </div>
 
-        <x-modal name="category-form" title="Tambah / Edit Kategori" subtitle="Kode kategori dipakai sebagai prefix kode barang.">
-            <form id="category-form" class="space-y-4" @submit.prevent="$dispatch('close-modal', 'category-form'); $store.toast.push('Mode Prototype - data kategori tidak disimpan.')">
+        <x-modal
+            name="category-form"
+            title="Tambah Kategori"
+            subtitle="Kode kategori dipakai sebagai prefix kode barang."
+            :auto-open="$errors->any() && old('_entity') === 'category'"
+        >
+            <form id="category-form" method="POST" action="{{ route('master.categories.store') }}" class="space-y-4">
+                @csrf
+                <input type="hidden" name="_entity" value="category">
+
                 <div class="grid gap-4 sm:grid-cols-3">
                     <div>
                         <label class="label" for="category_code">Kode</label>
-                        <input id="category_code" type="text" class="input font-mono text-xs uppercase" placeholder="LPT" required>
+                        <input id="category_code" name="code" type="text" value="{{ old('code') }}" class="input font-mono text-xs uppercase" placeholder="LPT" required>
+                        @error('code')
+                            <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                        @enderror
                     </div>
                     <div class="sm:col-span-2">
                         <label class="label" for="category_name">Nama Kategori</label>
-                        <input id="category_name" type="text" class="input" placeholder="Laptop & Komputer" required>
+                        <input id="category_name" name="name" type="text" value="{{ old('name') }}" class="input" placeholder="Laptop & Komputer" required>
+                        @error('name')
+                            <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                        @enderror
                     </div>
                 </div>
                 <div>
                     <label class="label" for="category_description">Deskripsi</label>
-                    <textarea id="category_description" rows="3" class="textarea" placeholder="Jenis barang yang termasuk kategori ini..."></textarea>
+                    <textarea id="category_description" name="description" rows="3" class="textarea" placeholder="Jenis barang yang termasuk kategori ini...">{{ old('description') }}</textarea>
+                    @error('description')
+                        <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                    @enderror
                 </div>
             </form>
             <x-slot:footer>
@@ -112,5 +144,48 @@
                 <button type="submit" form="category-form" class="btn btn-primary">Simpan Kategori</button>
             </x-slot:footer>
         </x-modal>
+
+        @foreach ($categories as $category)
+            <x-modal
+                name="category-edit-{{ $category['id'] }}"
+                title="Edit {{ $category['name'] }}"
+                subtitle="Perbarui data kategori."
+                :auto-open="$errors->any() && old('_entity') === 'category-'.$category['id']"
+            >
+                <form id="category-edit-form-{{ $category['id'] }}" method="POST" action="{{ route('master.categories.update', $category['id']) }}" class="space-y-4">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="_entity" value="category-{{ $category['id'] }}">
+
+                    <div class="grid gap-4 sm:grid-cols-3">
+                        <div>
+                            <label class="label" for="category_code_{{ $category['id'] }}">Kode</label>
+                            <input id="category_code_{{ $category['id'] }}" name="code" type="text" value="{{ old('code', $category['code']) }}" class="input font-mono text-xs uppercase" required>
+                            @error('code')
+                                <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="label" for="category_name_{{ $category['id'] }}">Nama Kategori</label>
+                            <input id="category_name_{{ $category['id'] }}" name="name" type="text" value="{{ old('name', $category['name']) }}" class="input" required>
+                            @error('name')
+                                <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+                    <div>
+                        <label class="label" for="category_description_{{ $category['id'] }}">Deskripsi</label>
+                        <textarea id="category_description_{{ $category['id'] }}" name="description" rows="3" class="textarea">{{ old('description', $category['description']) }}</textarea>
+                        @error('description')
+                            <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </form>
+                <x-slot:footer>
+                    <button type="button" class="btn btn-secondary" @click="$dispatch('close-modal', 'category-edit-{{ $category['id'] }}')">Batal</button>
+                    <button type="submit" form="category-edit-form-{{ $category['id'] }}" class="btn btn-primary">Simpan Perubahan</button>
+                </x-slot:footer>
+            </x-modal>
+        @endforeach
     </div>
 @endsection

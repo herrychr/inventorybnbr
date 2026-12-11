@@ -3,10 +3,11 @@
     'title',
     'subtitle' => null,
     'maxWidth' => 'max-w-lg',
+    'autoOpen' => false,
 ])
 
 <div
-    x-data="{ open: false }"
+    x-data="{ open: {{ $autoOpen ? 'true' : 'false' }} }"
     x-cloak
     x-show="open"
     x-on:open-modal.window="if ($event.detail === '{{ $name }}') open = true"

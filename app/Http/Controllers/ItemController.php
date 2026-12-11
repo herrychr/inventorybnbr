@@ -2,41 +2,29 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\MockData;
+use App\Http\Requests\ItemRequest;
+use App\Models\Category;
+use App\Models\Item;
+use App\Services\ItemCodeGenerator;
+use App\Support\InventoryData;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\DB;
 
 class ItemController extends Controller
 {
     public function index(Request $request): View
     {
         $filters = $request->only(['q', 'category', 'room', 'type', 'condition']);
-        $filtered = MockData::filterItems($filters);
-
-        $perPage = 9;
-        $page = Paginator::resolveCurrentPage('page');
-        $items = array_slice($filtered, max(0, ($page - 1) * $perPage), $perPage);
-
-        $paginator = new LengthAwarePaginator(
-            $items,
-            count($filtered),
-            $perPage,
-            $page,
-            [
-                'path' => route('items.index'),
-                'query' => $request->query(),
-            ],
-        );
+        $items = InventoryData::paginateItems($filters, 9);
 
         return view('items.index', [
-            'items' => $paginator,
+            'items' => $items,
             'filters' => $filters,
-            'categories' => MockData::categories(),
-            'rooms' => MockData::rooms(),
-            'resultCount' => count($filtered),
+            'categories' => InventoryData::categories(),
+            'rooms' => InventoryData::rooms(),
+            'resultCount' => $items->total(),
         ]);
     }
 
@@ -62,49 +50,91 @@ class ItemController extends Controller
                 'depreciation_method' => 'straight_line',
                 'notes' => '',
             ],
-            'categories' => MockData::categories(),
-            'rooms' => MockData::rooms(),
-            'locations' => MockData::locations(),
+            'categories' => InventoryData::categories(),
+            'rooms' => InventoryData::rooms(),
+            'locations' => InventoryData::locations(),
             'isEdit' => false,
         ]);
     }
 
+    public function store(ItemRequest $request, ItemCodeGenerator $generator): RedirectResponse
+    {
+        $data = $request->validated();
+        $category = Category::findOrFail($data['category_id']);
+
+        $item = DB::transaction(function () use ($data, $category, $generator) {
+            $data['item_code'] = $generator->generate($category);
+
+            return Item::create($data);
+        });
+
+        return redirect()
+            ->route('items.show', ['item_code' => $item->item_code])
+            ->with('status', 'Barang '.$item->name.' berhasil disimpan.');
+    }
+
     public function edit(string $item_code): View
     {
-        $item = MockData::item($item_code);
+        $item = InventoryData::item($item_code);
         abort_if($item === null, 404, 'Barang tidak ditemukan.');
 
         return view('items.edit', [
             'item' => $item,
-            'categories' => MockData::categories(),
-            'rooms' => MockData::rooms(),
-            'locations' => MockData::locations(),
+            'categories' => InventoryData::categories(),
+            'rooms' => InventoryData::rooms(),
+            'locations' => InventoryData::locations(),
             'isEdit' => true,
         ]);
     }
 
+    public function update(ItemRequest $request, string $item_code): RedirectResponse
+    {
+        $item = Item::query()
+            ->whereRaw('LOWER(item_code) = ?', [mb_strtolower($item_code)])
+            ->firstOrFail();
+
+        $item->update($request->validated());
+
+        return redirect()
+            ->route('items.show', ['item_code' => $item->item_code])
+            ->with('status', 'Data barang '.$item->name.' berhasil diperbarui.');
+    }
+
+    public function destroy(string $item_code): RedirectResponse
+    {
+        $item = Item::query()
+            ->whereRaw('LOWER(item_code) = ?', [mb_strtolower($item_code)])
+            ->firstOrFail();
+
+        $name = $item->name;
+        $item->delete();
+
+        return redirect()
+            ->route('items.index')
+            ->with('status', 'Barang '.$name.' berhasil dihapus.');
+    }
+
     public function show(string $item_code): View
     {
-        $item = MockData::item($item_code);
+        $item = InventoryData::item($item_code);
         abort_if($item === null, 404, 'Barang tidak ditemukan.');
 
         return view('items.show', [
             'item' => $item,
-            'assignments' => MockData::assignments($item['id']),
-            'maintenances' => MockData::maintenances($item['id']),
-            'transactions' => MockData::transactions($item['id']),
-            'rooms' => MockData::rooms(),
-            'users' => MockData::users(),
+            'assignments' => InventoryData::assignments($item['id']),
+            'maintenances' => InventoryData::maintenances($item['id']),
+            'transactions' => InventoryData::transactions($item['id']),
+            'rooms' => InventoryData::rooms(),
+            'users' => InventoryData::users(),
         ]);
     }
 
     /**
-     * Landing page for a scanned QR code. In Fase 1 this simply redirects to
-     * the dummy detail page; auth + scan logging arrive in Fase 3.
+     * Landing page for a scanned QR code. Fase 3 adds scan logging.
      */
     public function scan(string $item_code): RedirectResponse
     {
-        $item = MockData::item($item_code);
+        $item = InventoryData::item($item_code);
         abort_if($item === null, 404, 'Kode barang tidak ditemukan.');
 
         return redirect()->route('items.show', ['item_code' => $item['item_code']]);

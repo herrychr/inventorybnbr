@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\MockData;
+use App\Support\InventoryData;
 use Illuminate\Contracts\View\View;
 
 class ScanController extends Controller
 {
     public function index(): View
     {
-        $samples = MockData::scanSamples();
+        $samples = InventoryData::scanSamples();
 
         return view('scan.index', [
             'samples' => $samples,

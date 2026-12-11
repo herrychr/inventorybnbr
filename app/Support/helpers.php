@@ -87,7 +87,8 @@ if (! function_exists('item_type_label')) {
     }
 }
 
-if (! function_exists('depreciation_percent')) {    function depreciation_percent(array $item): float
+if (! function_exists('depreciation_percent')) {
+    function depreciation_percent(array $item): float
     {
         $price = (float) ($item['price'] ?? 0);
         $salvage = (float) ($item['salvage_value'] ?? 0);

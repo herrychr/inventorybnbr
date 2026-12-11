@@ -224,7 +224,7 @@
                                     x-show="$store.demo.can('items.edit')"
                                     x-cloak
                                     class="icon-btn h-8 w-8 shrink-0"
-                                    @click="$store.toast.push('Restock {{ $item['name'] }} akan aktif di Fase 2.')"
+                                    @click="$store.toast.push('Restock cepat {{ $item['name'] }} tersedia lewat transaksi masuk di Fase 3.')"
                                     aria-label="Restock {{ $item['name'] }}"
                                 >
                                     <x-icon name="plus" class="h-4 w-4" />
@@ -351,7 +351,7 @@
         <div class="flex items-start gap-3 rounded-xl bg-emerald-50 p-4">
             <x-icon name="sparkles" class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
             <div class="text-xs leading-6 text-emerald-900">
-                Form input barang sudah tersedia sebagai prototipe. Klik tombol di bawah untuk melihat desain form lengkap.
+                Form input barang sudah terhubung ke database. Klik tombol di bawah untuk menambah barang baru.
             </div>
         </div>
         <x-slot:footer>

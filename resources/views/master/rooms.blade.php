@@ -18,6 +18,17 @@
             </x-slot:actions>
         </x-page-header>
 
+        @if ($errors->any())
+            <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[11px] leading-5 text-rose-700">
+                <p class="font-semibold">Periksa kembali isian formulir.</p>
+                <ul class="mt-1 list-disc pl-4">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <div class="card mb-4 p-4">
             <form method="GET" action="{{ route('master.rooms') }}" class="flex flex-col gap-3 sm:flex-row sm:items-end">
                 <div class="w-full sm:max-w-xs">
@@ -75,12 +86,16 @@
                                     <td class="table-td text-right text-xs tabular-nums text-slate-500">{{ $room['item_count'] }}</td>
                                     <td class="table-td">
                                         <div class="flex items-center justify-end gap-1.5">
-                                            <button type="button" class="icon-btn h-8 w-8" @click="$dispatch('open-modal', 'room-form')" x-show="$store.demo.can('master')" x-cloak aria-label="Edit {{ $room['name'] }}">
+                                            <button type="button" class="icon-btn h-8 w-8" @click="$dispatch('open-modal', 'room-edit-{{ $room['id'] }}')" x-show="$store.demo.can('master')" x-cloak aria-label="Edit {{ $room['name'] }}">
                                                 <x-icon name="pencil" class="h-4 w-4" />
                                             </button>
-                                            <button type="button" class="icon-btn h-8 w-8 hover:border-rose-200 hover:text-rose-600" @click="$store.toast.push('Hapus ruangan hanya simulasi. Data tidak berubah.')" x-show="$store.demo.can('master')" x-cloak aria-label="Hapus {{ $room['name'] }}">
-                                                <x-icon name="trash" class="h-4 w-4" />
-                                            </button>
+                                            <form method="POST" action="{{ route('master.rooms.destroy', $room['id']) }}" class="inline-flex" onsubmit="return confirm('Hapus ruangan ini? Barang di ruangan ini akan menjadi belum ditempatkan.')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="icon-btn h-8 w-8 hover:border-rose-200 hover:text-rose-600" x-show="$store.demo.can('master')" x-cloak aria-label="Hapus {{ $room['name'] }}">
+                                                    <x-icon name="trash" class="h-4 w-4" />
+                                                </button>
+                                            </form>
                                         </div>
                                     </td>
                                 </tr>
@@ -102,9 +117,18 @@
                                     <p class="mt-0.5 text-[10px] text-slate-400">{{ $room['location_name'] }}</p>
                                 </div>
                             </div>
-                            <button type="button" class="icon-btn h-8 w-8" @click="$dispatch('open-modal', 'room-form')" x-show="$store.demo.can('master')" x-cloak aria-label="Edit {{ $room['name'] }}">
-                                <x-icon name="pencil" class="h-4 w-4" />
-                            </button>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" class="icon-btn h-8 w-8" @click="$dispatch('open-modal', 'room-edit-{{ $room['id'] }}')" x-show="$store.demo.can('master')" x-cloak aria-label="Edit {{ $room['name'] }}">
+                                    <x-icon name="pencil" class="h-4 w-4" />
+                                </button>
+                                <form method="POST" action="{{ route('master.rooms.destroy', $room['id']) }}" class="inline-flex" onsubmit="return confirm('Hapus ruangan ini? Barang di ruangan ini akan menjadi belum ditempatkan.')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="icon-btn h-8 w-8 hover:border-rose-200 hover:text-rose-600" x-show="$store.demo.can('master')" x-cloak aria-label="Hapus {{ $room['name'] }}">
+                                        <x-icon name="trash" class="h-4 w-4" />
+                                    </button>
+                                </form>
+                            </div>
                         </div>
                         <div class="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3 text-[10px] text-slate-400">
                             <x-badge tone="navy">{{ $room['asset_count'] }} aset</x-badge>
@@ -115,34 +139,57 @@
             </div>
         @endif
 
-        <x-modal name="room-form" title="Tambah / Edit Ruangan" subtitle="Ruangan harus terhubung ke salah satu lokasi.">
-            <form id="room-form" class="space-y-4" @submit.prevent="$dispatch('close-modal', 'room-form'); $store.toast.push('Mode Prototype - data ruangan tidak disimpan.')">
+        <x-modal
+            name="room-form"
+            title="Tambah Ruangan"
+            subtitle="Ruangan harus terhubung ke salah satu lokasi."
+            :auto-open="$errors->any() && old('_entity') === 'room'"
+        >
+            <form id="room-form" method="POST" action="{{ route('master.rooms.store') }}" class="space-y-4">
+                @csrf
+                <input type="hidden" name="_entity" value="room">
+
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label class="label" for="room_code">Kode Ruangan</label>
-                        <input id="room_code" type="text" class="input font-mono text-xs uppercase" placeholder="HQ-03-IT" required>
+                        <input id="room_code" name="room_code" type="text" value="{{ old('room_code') }}" class="input font-mono text-xs uppercase" placeholder="HQ-03-IT" required>
+                        @error('room_code')
+                            <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                        @enderror
                     </div>
                     <div>
                         <label class="label" for="room_floor">Lantai</label>
-                        <input id="room_floor" type="text" class="input" placeholder="Lantai 3">
+                        <input id="room_floor" name="floor" type="text" value="{{ old('floor') }}" class="input" placeholder="Lantai 3">
+                        @error('floor')
+                            <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                        @enderror
                     </div>
                 </div>
                 <div>
                     <label class="label" for="room_name">Nama Ruangan</label>
-                    <input id="room_name" type="text" class="input" placeholder="Contoh: Ruang IT" required>
+                    <input id="room_name" name="name" type="text" value="{{ old('name') }}" class="input" placeholder="Contoh: Ruang IT" required>
+                    @error('name')
+                        <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                    @enderror
                 </div>
                 <div>
                     <label class="label" for="room_location">Lokasi</label>
-                    <select id="room_location" class="select" required>
+                    <select id="room_location" name="location_id" class="select" required>
                         <option value="">Pilih lokasi</option>
                         @foreach ($locations as $location)
-                            <option value="{{ $location['id'] }}">{{ $location['name'] }}</option>
+                            <option value="{{ $location['id'] }}" @selected((string) old('location_id') === (string) $location['id'])>{{ $location['name'] }}</option>
                         @endforeach
                     </select>
+                    @error('location_id')
+                        <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                    @enderror
                 </div>
                 <div>
                     <label class="label" for="room_description">Deskripsi</label>
-                    <textarea id="room_description" rows="2" class="textarea" placeholder="Keterangan singkat ruangan..."></textarea>
+                    <textarea id="room_description" name="description" rows="2" class="textarea" placeholder="Keterangan singkat ruangan...">{{ old('description') }}</textarea>
+                    @error('description')
+                        <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                    @enderror
                 </div>
             </form>
             <x-slot:footer>
@@ -150,5 +197,66 @@
                 <button type="submit" form="room-form" class="btn btn-primary">Simpan Ruangan</button>
             </x-slot:footer>
         </x-modal>
+
+        @foreach ($rooms as $room)
+            <x-modal
+                name="room-edit-{{ $room['id'] }}"
+                title="Edit {{ $room['name'] }}"
+                subtitle="Perbarui data ruangan."
+                :auto-open="$errors->any() && old('_entity') === 'room-'.$room['id']"
+            >
+                <form id="room-edit-form-{{ $room['id'] }}" method="POST" action="{{ route('master.rooms.update', $room['id']) }}" class="space-y-4">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="_entity" value="room-{{ $room['id'] }}">
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="label" for="room_code_{{ $room['id'] }}">Kode Ruangan</label>
+                            <input id="room_code_{{ $room['id'] }}" name="room_code" type="text" value="{{ old('room_code', $room['room_code']) }}" class="input font-mono text-xs uppercase" required>
+                            @error('room_code')
+                                <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            <label class="label" for="room_floor_{{ $room['id'] }}">Lantai</label>
+                            <input id="room_floor_{{ $room['id'] }}" name="floor" type="text" value="{{ old('floor', $room['floor']) }}" class="input">
+                            @error('floor')
+                                <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+                    <div>
+                        <label class="label" for="room_name_{{ $room['id'] }}">Nama Ruangan</label>
+                        <input id="room_name_{{ $room['id'] }}" name="name" type="text" value="{{ old('name', $room['name']) }}" class="input" required>
+                        @error('name')
+                            <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label class="label" for="room_location_{{ $room['id'] }}">Lokasi</label>
+                        <select id="room_location_{{ $room['id'] }}" name="location_id" class="select" required>
+                            @foreach ($locations as $location)
+                                <option value="{{ $location['id'] }}" @selected((string) old('location_id', $room['location_id']) === (string) $location['id'])>{{ $location['name'] }}</option>
+                            @endforeach
+                        </select>
+                        @error('location_id')
+                            <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label class="label" for="room_description_{{ $room['id'] }}">Deskripsi</label>
+                        <textarea id="room_description_{{ $room['id'] }}" name="description" rows="2" class="textarea">{{ old('description', $room['description']) }}</textarea>
+                        @error('description')
+                            <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </form>
+                <x-slot:footer>
+                    <button type="button" class="btn btn-secondary" @click="$dispatch('close-modal', 'room-edit-{{ $room['id'] }}')">Batal</button>
+                    <button type="submit" form="room-edit-form-{{ $room['id'] }}" class="btn btn-primary">Simpan Perubahan</button>
+                </x-slot:footer>
+            </x-modal>
+        @endforeach
     </div>
 @endsection

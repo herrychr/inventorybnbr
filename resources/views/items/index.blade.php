@@ -88,7 +88,7 @@
         <div class="mb-3 flex items-center justify-between gap-3">
             <p class="inline-flex items-center gap-2 text-xs text-slate-500">
                 <x-icon name="eye" class="h-4 w-4 text-slate-400" />
-                <span x-show="$store.demo.can('items.create')" x-cloak>Mode admin · input dan edit aktif secara UI</span>
+                <span x-show="$store.demo.can('items.create')" x-cloak>Mode admin · input dan edit aktif</span>
                 <span x-show="! $store.demo.can('items.create')" x-cloak>Mode read-only · aksi edit disembunyikan sesuai peran</span>
             </p>
 
@@ -100,7 +100,7 @@
                 <x-empty-state
                     icon="search"
                     title="Barang tidak ditemukan"
-                    description="Coba ubah kata kunci atau reset filter untuk melihat seluruh data demo."
+                    description="Coba ubah kata kunci atau reset filter untuk melihat seluruh data barang."
                 >
                     <x-slot:action>
                         <a href="{{ route('items.index') }}" class="btn btn-secondary">Reset Filter</a>

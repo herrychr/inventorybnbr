@@ -113,7 +113,7 @@
                                     Buka
                                 </button>
                             </div>
-                            <p class="mt-1.5 text-[10px] text-slate-400">Kode demo tersedia pada panel "Contoh Barang" di samping.</p>
+                            <p class="mt-1.5 text-[10px] text-slate-400">Kode barang tersedia pada panel "Contoh Barang" di samping.</p>
                         </form>
                     </div>
                 </div>
@@ -127,7 +127,7 @@
                             <h2 class="text-sm font-bold text-slate-900">Contoh Barang</h2>
                             <p class="mt-0.5 text-[11px] text-slate-400">Klik untuk simulasi scan</p>
                         </div>
-                        <x-badge tone="slate">{{ count($quickSamples) }} demo</x-badge>
+                        <x-badge tone="slate">{{ count($quickSamples) }} contoh</x-badge>
                     </div>
 
                     <div class="mt-3 space-y-2">
@@ -189,7 +189,7 @@
                             <p class="font-semibold">Catatan implementasi</p>
                             <ul class="mt-1.5 space-y-1 text-emerald-800/80">
                                 <li>Kamera memakai getUserMedia dan butuh HTTPS/localhost.</li>
-                                <li>Decoding QR (html5-qrcode) dan auth scan baru aktif di Fase 3.</li>
+                                <li>Decoding QR (html5-qrcode) dan log scan tersimpan aktif di Fase 3.</li>
                                 <li>Riwayat scan di sini hanya tersimpan di browser (localStorage).</li>
                             </ul>
                         </div>

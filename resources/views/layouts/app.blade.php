@@ -7,6 +7,20 @@
     <meta name="theme-color" content="#0b1b33">
     <title>@yield('title', 'Dashboard') · Inventori BNBR</title>
 
+    <script>
+        window.__authUser = {
+            name: @json(auth()->user()?->name),
+            role: @json(auth()->user()?->role),
+            roleLabel: @json(auth()->user()?->roleLabel()),
+            initials: @json(auth()->user()?->initials()),
+        };
+        window.__flash = @json(
+            session('status')
+                ? ['type' => 'info', 'message' => session('status')]
+                : (session('error') ? ['type' => 'error', 'message' => session('error')] : null)
+        );
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -16,6 +30,7 @@
 <body
     class="min-h-full font-sans text-slate-800 antialiased"
     x-data="{ sidebarOpen: false }"
+    x-init="if (window.__flash?.message) $store.toast.push(window.__flash.message, window.__flash.type ?? 'info')"
     x-on:keydown.escape.window="sidebarOpen = false"
 >
     <a href="#main-content" class="sr-only z-[80] rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-900 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
@@ -42,7 +57,7 @@
                 <x-icon name="alert-circle" class="h-5 w-5" x-show="$store.toast.type === 'error'" x-cloak />
             </span>
             <div class="min-w-0 flex-1">
-                <p class="text-xs font-bold text-slate-900" x-text="$store.toast.type === 'error' ? 'Perhatian' : 'Mode Prototype'"></p>
+                <p class="text-xs font-bold text-slate-900" x-text="$store.toast.type === 'error' ? 'Perhatian' : 'Berhasil'"></p>
                 <p class="mt-0.5 text-xs leading-5 text-slate-600" x-text="$store.toast.message"></p>
             </div>
             <button type="button" class="icon-btn h-8 w-8 shrink-0 border-0 bg-transparent shadow-none" @click="$store.toast.open = false" aria-label="Tutup notifikasi">
@@ -72,9 +87,12 @@
                     <p class="truncate text-xs font-semibold text-white" x-text="$store.demo.userName">Admin GA / IT</p>
                     <p class="truncate text-[10px] text-white/40" x-text="$store.demo.roleLabel">Admin GA / IT</p>
                 </div>
-                <a href="{{ route('login') }}" class="text-white/40 transition hover:text-white" aria-label="Keluar dari mode demo">
-                    <x-icon name="logout" class="h-4 w-4" />
-                </a>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="text-white/40 transition hover:text-white" aria-label="Keluar">
+                        <x-icon name="logout" class="h-4 w-4" />
+                    </button>
+                </form>
             </div>
         </div>
     </aside>
@@ -110,7 +128,7 @@
                     </span>
                     <div>
                         <p class="text-sm font-bold text-white">Inventori BNBR</p>
-                        <p class="text-[10px] uppercase tracking-[0.16em] text-white/40">Fase 1 Prototype</p>
+                        <p class="text-[10px] uppercase tracking-[0.16em] text-white/40">Fase 2 · Database</p>
                     </div>
                 </div>
                 <button type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white" @click="sidebarOpen = false" aria-label="Tutup menu">
@@ -121,23 +139,21 @@
             <x-nav-menu />
 
             <div class="shrink-0 border-t border-white/10 p-4">
-                <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/35">Peran demo</p>
-                <div class="mt-2 grid grid-cols-3 gap-1.5">
-                    @foreach (['admin' => 'Admin', 'finance' => 'Finance', 'staff' => 'Staff'] as $roleKey => $roleLabel)
-                        <button
-                            type="button"
-                            @click="$store.demo.setRole('{{ $roleKey }}')"
-                            class="rounded-lg border px-2 py-2 text-[11px] font-semibold transition"
-                            :class="$store.demo.role === '{{ $roleKey }}' ? 'border-emerald-400/40 bg-emerald-400/15 text-emerald-200' : 'border-white/10 text-white/50 hover:bg-white/5'"
-                        >
-                            {{ $roleLabel }}
-                        </button>
-                    @endforeach
+                <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/35">Akun aktif</p>
+                <div class="mt-2 flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2">
+                    <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-400/15 text-[10px] font-bold text-emerald-200" x-text="$store.demo.initials"></span>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-[11px] font-semibold text-white" x-text="$store.demo.userName"></p>
+                        <p class="truncate text-[10px] text-white/40" x-text="$store.demo.roleLabel"></p>
+                    </div>
                 </div>
-                <a href="{{ route('login') }}" class="mt-3 flex items-center justify-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-white/60 transition hover:bg-white/5 hover:text-white">
-                    <x-icon name="logout" class="h-4 w-4" />
-                    Keluar
-                </a>
+                <form method="POST" action="{{ route('logout') }}" class="mt-3">
+                    @csrf
+                    <button type="submit" class="flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-white/60 transition hover:bg-white/5 hover:text-white">
+                        <x-icon name="logout" class="h-4 w-4" />
+                        Keluar
+                    </button>
+                </form>
             </div>
         </aside>
     </div>
@@ -175,7 +191,7 @@
                         <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari nama / kode barang..." class="input h-10 pl-9 text-xs" aria-label="Cari barang">
                     </form>
 
-                    <button type="button" class="icon-btn h-10 w-10" @click="$store.toast.push('Tidak ada notifikasi baru pada prototipe ini.')" aria-label="Notifikasi">
+                    <button type="button" class="icon-btn h-10 w-10" @click="$store.toast.push('Tidak ada notifikasi baru.')" aria-label="Notifikasi">
                         <x-icon name="bell" class="h-5 w-5" />
                     </button>
 
@@ -197,31 +213,18 @@
                             class="absolute right-0 mt-2 w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-pop"
                         >
                             <div class="border-b border-slate-100 px-4 py-3">
-                                <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Simulasi peran</p>
-                                <p class="mt-1 text-xs leading-5 text-slate-500">Ganti peran untuk melihat perbedaan menu & aksi.</p>
+                                <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Akun aktif</p>
+                                <p class="mt-1 text-xs font-semibold text-slate-900" x-text="$store.demo.userName"></p>
+                                <p class="mt-0.5 text-[10px] text-slate-400" x-text="$store.demo.roleLabel"></p>
                             </div>
                             <div class="p-1.5">
-                                @foreach (['admin' => ['Admin GA / IT', 'Akses penuh'], 'finance' => ['Finance', 'Read-only aset & service'], 'staff' => ['Staff', 'Aset, scan, lapor service']] as $roleKey => [$roleLabel, $roleHint])
-                                    <button
-                                        type="button"
-                                        @click="$store.demo.setRole('{{ $roleKey }}'); open = false"
-                                        class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-slate-50"
-                                        :class="$store.demo.role === '{{ $roleKey }}' ? 'bg-emerald-50' : ''"
-                                    >
-                                        <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[10px] font-bold text-slate-600" x-text="$store.demo.role === '{{ $roleKey }}' ? $store.demo.initials : '{{ strtoupper(substr($roleLabel, 0, 1)) }}'"></span>
-                                        <span class="min-w-0 flex-1">
-                                            <span class="block text-xs font-semibold text-slate-900">{{ $roleLabel }}</span>
-                                            <span class="block text-[10px] text-slate-400">{{ $roleHint }}</span>
-                                        </span>
-                                        <x-icon name="check" class="h-4 w-4 text-emerald-600" x-show="$store.demo.role === '{{ $roleKey }}'" x-cloak />
+                                <form method="POST" action="{{ route('logout') }}">
+                                    @csrf
+                                    <button type="submit" class="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-slate-900">
+                                        <x-icon name="logout" class="h-4 w-4" />
+                                        Keluar dari sistem
                                     </button>
-                                @endforeach
-                            </div>
-                            <div class="border-t border-slate-100 p-1.5">
-                                <a href="{{ route('login') }}" class="flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-slate-900">
-                                    <x-icon name="logout" class="h-4 w-4" />
-                                    Kembali ke halaman login
-                                </a>
+                                </form>
                             </div>
                         </div>
                     </div>
@@ -233,7 +236,7 @@
             @yield('content')
 
             <footer class="mt-10 flex flex-col gap-1 border-t border-slate-200/70 pt-4 text-[11px] text-slate-400 sm:flex-row sm:items-center sm:justify-between">
-                <p>Prototype Fase 1 · Data dummy · Belum terhubung database.</p>
+                <p>Fase 2 · Data tersimpan di database MySQL.</p>
                 <p>Laravel 13 · Tailwind CSS · Alpine.js</p>
             </footer>
         </main>

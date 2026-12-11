@@ -56,10 +56,10 @@
     <div class="mx-1 rounded-xl border border-white/10 bg-white/[0.04] p-3">
         <div class="flex items-center gap-2 text-emerald-300">
             <x-icon name="sparkles" class="h-4 w-4" />
-            <span class="text-[11px] font-semibold uppercase tracking-wider">Fase 1</span>
+            <span class="text-[11px] font-semibold uppercase tracking-wider">Fase 2</span>
         </div>
         <p class="mt-1.5 text-[11px] leading-5 text-white/45">
-            Prototipe UI dengan data dummy. Belum terhubung database.
+            Data tersimpan di database MySQL dengan autentikasi dan RBAC.
         </p>
     </div>
 </nav>

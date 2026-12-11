@@ -2,14 +2,25 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class PrototypePagesTest extends TestCase
 {
-    public function test_all_fase_1_pages_render_without_a_database(): void
+    use RefreshDatabase;
+
+    protected function setUp(): void
     {
+        parent::setUp();
+        $this->seed();
+    }
+
+    public function test_all_fase_2_pages_render_for_admin(): void
+    {
+        $admin = User::where('email', 'admin@inventori.test')->firstOrFail();
+
         $paths = [
-            '/login',
             '/dashboard',
             '/items',
             '/items?type=asset&condition=baik',
@@ -30,18 +41,34 @@ class PrototypePagesTest extends TestCase
         ];
 
         foreach ($paths as $path) {
-            $this->get($path)->assertOk();
+            $this->actingAs($admin)->get($path)->assertOk();
         }
+    }
+
+    public function test_guest_is_redirected_to_login(): void
+    {
+        $this->get('/dashboard')->assertRedirect('/login');
+        $this->get('/items')->assertRedirect('/login');
+    }
+
+    public function test_login_page_renders_for_guests(): void
+    {
+        $this->get('/login')->assertOk();
     }
 
     public function test_a_scanned_code_redirects_to_the_item_detail(): void
     {
-        $this->get('/items/scan/LPT-2024-0001')
+        $admin = User::where('email', 'admin@inventori.test')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get('/items/scan/LPT-2024-0001')
             ->assertRedirect(route('items.show', ['item_code' => 'LPT-2024-0001']));
     }
 
     public function test_an_unknown_item_returns_not_found(): void
     {
-        $this->get('/items/TIDAK-ADA-0000')->assertNotFound();
+        $admin = User::where('email', 'admin@inventori.test')->firstOrFail();
+
+        $this->actingAs($admin)->get('/items/TIDAK-ADA-0000')->assertNotFound();
     }
 }

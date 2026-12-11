@@ -18,6 +18,17 @@
             </x-slot:actions>
         </x-page-header>
 
+        @if ($errors->any())
+            <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[11px] leading-5 text-rose-700">
+                <p class="font-semibold">Periksa kembali isian formulir.</p>
+                <ul class="mt-1 list-disc pl-4">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <div class="mb-4 flex flex-wrap items-center gap-1.5">
             @php
                 $roleTabs = [
@@ -88,12 +99,18 @@
                                     </td>
                                     <td class="table-td">
                                         <div class="flex items-center justify-end gap-1.5">
-                                            <button type="button" class="icon-btn h-8 w-8" @click="$dispatch('open-modal', 'user-form')" x-show="$store.demo.can('master')" x-cloak aria-label="Edit {{ $user['name'] }}">
+                                            <button type="button" class="icon-btn h-8 w-8" @click="$dispatch('open-modal', 'user-edit-{{ $user['id'] }}')" x-show="$store.demo.can('master')" x-cloak aria-label="Edit {{ $user['name'] }}">
                                                 <x-icon name="pencil" class="h-4 w-4" />
                                             </button>
-                                            <button type="button" class="icon-btn h-8 w-8 hover:border-rose-200 hover:text-rose-600" @click="$store.toast.push('Hapus pengguna hanya simulasi. Data tidak berubah.')" x-show="$store.demo.can('master')" x-cloak aria-label="Hapus {{ $user['name'] }}">
-                                                <x-icon name="trash" class="h-4 w-4" />
-                                            </button>
+                                            @if (auth()->id() !== $user['id'])
+                                                <form method="POST" action="{{ route('master.users.destroy', $user['id']) }}" class="inline-flex" onsubmit="return confirm('Hapus pengguna ini? Riwayat assignment pengguna ikut terhapus.')">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="icon-btn h-8 w-8 hover:border-rose-200 hover:text-rose-600" x-show="$store.demo.can('master')" x-cloak aria-label="Hapus {{ $user['name'] }}">
+                                                        <x-icon name="trash" class="h-4 w-4" />
+                                                    </button>
+                                                </form>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>
@@ -119,43 +136,77 @@
                         </div>
                         <div class="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
                             <p class="text-[10px] text-slate-400">{{ $user['assigned_count'] }} aset dipegang</p>
-                            <button type="button" class="icon-btn h-8 w-8" @click="$dispatch('open-modal', 'user-form')" x-show="$store.demo.can('master')" x-cloak aria-label="Edit {{ $user['name'] }}">
-                                <x-icon name="pencil" class="h-4 w-4" />
-                            </button>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" class="icon-btn h-8 w-8" @click="$dispatch('open-modal', 'user-edit-{{ $user['id'] }}')" x-show="$store.demo.can('master')" x-cloak aria-label="Edit {{ $user['name'] }}">
+                                    <x-icon name="pencil" class="h-4 w-4" />
+                                </button>
+                                @if (auth()->id() !== $user['id'])
+                                    <form method="POST" action="{{ route('master.users.destroy', $user['id']) }}" class="inline-flex" onsubmit="return confirm('Hapus pengguna ini? Riwayat assignment pengguna ikut terhapus.')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="icon-btn h-8 w-8 hover:border-rose-200 hover:text-rose-600" x-show="$store.demo.can('master')" x-cloak aria-label="Hapus {{ $user['name'] }}">
+                                            <x-icon name="trash" class="h-4 w-4" />
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
                         </div>
                     </div>
                 @endforeach
             </div>
         @endif
 
-        <x-modal name="user-form" title="Tambah / Edit Pengguna" subtitle="Role menentukan hak akses pengguna pada Fase 2.">
-            <form id="user-form" class="space-y-4" @submit.prevent="$dispatch('close-modal', 'user-form'); $store.toast.push('Mode Prototype - data pengguna tidak disimpan.')">
+        <x-modal
+            name="user-form"
+            title="Tambah Pengguna"
+            subtitle="Role menentukan hak akses pengguna."
+            :auto-open="$errors->any() && old('_entity') === 'user'"
+        >
+            <form id="user-form" method="POST" action="{{ route('master.users.store') }}" class="space-y-4">
+                @csrf
+                <input type="hidden" name="_entity" value="user">
+
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label class="label" for="user_name">Nama Lengkap</label>
-                        <input id="user_name" type="text" class="input" placeholder="Nama karyawan" required>
+                        <input id="user_name" name="name" type="text" value="{{ old('name') }}" class="input" placeholder="Nama karyawan" required>
+                        @error('name')
+                            <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                        @enderror
                     </div>
                     <div>
                         <label class="label" for="user_department">Departemen</label>
-                        <input id="user_department" type="text" class="input" placeholder="Finance / IT / GA">
+                        <input id="user_department" name="department" type="text" value="{{ old('department') }}" class="input" placeholder="Finance / IT / GA">
+                        @error('department')
+                            <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                        @enderror
                     </div>
                 </div>
                 <div>
                     <label class="label" for="user_email">Email</label>
-                    <input id="user_email" type="email" class="input" placeholder="nama@perusahaan.com" required>
+                    <input id="user_email" name="email" type="email" value="{{ old('email') }}" class="input" placeholder="nama@perusahaan.com" required>
+                    @error('email')
+                        <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                    @enderror
                 </div>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label class="label" for="user_role">Role</label>
-                        <select id="user_role" class="select">
-                            <option value="admin">Admin GA / IT</option>
-                            <option value="finance">Finance</option>
-                            <option value="staff">Staff</option>
+                        <select id="user_role" name="role" class="select">
+                            <option value="admin" @selected(old('role') === 'admin')>Admin GA / IT</option>
+                            <option value="finance" @selected(old('role') === 'finance')>Finance</option>
+                            <option value="staff" @selected(old('role', 'staff') === 'staff')>Staff</option>
                         </select>
+                        @error('role')
+                            <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                        @enderror
                     </div>
                     <div>
                         <label class="label" for="user_password">Password</label>
-                        <input id="user_password" type="password" class="input" placeholder="Minimal 8 karakter" value="demo12345">
+                        <input id="user_password" name="password" type="password" class="input" placeholder="Minimal 8 karakter">
+                        @error('password')
+                            <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                        @enderror
                     </div>
                 </div>
             </form>
@@ -164,5 +215,68 @@
                 <button type="submit" form="user-form" class="btn btn-primary">Simpan Pengguna</button>
             </x-slot:footer>
         </x-modal>
+
+        @foreach ($users as $user)
+            <x-modal
+                name="user-edit-{{ $user['id'] }}"
+                title="Edit {{ $user['name'] }}"
+                subtitle="Perbarui data pengguna dan hak akses."
+                :auto-open="$errors->any() && old('_entity') === 'user-'.$user['id']"
+            >
+                <form id="user-edit-form-{{ $user['id'] }}" method="POST" action="{{ route('master.users.update', $user['id']) }}" class="space-y-4">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="_entity" value="user-{{ $user['id'] }}">
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="label" for="user_name_{{ $user['id'] }}">Nama Lengkap</label>
+                            <input id="user_name_{{ $user['id'] }}" name="name" type="text" value="{{ old('name', $user['name']) }}" class="input" required>
+                            @error('name')
+                                <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            <label class="label" for="user_department_{{ $user['id'] }}">Departemen</label>
+                            <input id="user_department_{{ $user['id'] }}" name="department" type="text" value="{{ old('department', $user['department']) }}" class="input">
+                            @error('department')
+                                <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+                    <div>
+                        <label class="label" for="user_email_{{ $user['id'] }}">Email</label>
+                        <input id="user_email_{{ $user['id'] }}" name="email" type="email" value="{{ old('email', $user['email']) }}" class="input" required>
+                        @error('email')
+                            <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="label" for="user_role_{{ $user['id'] }}">Role</label>
+                            <select id="user_role_{{ $user['id'] }}" name="role" class="select">
+                                <option value="admin" @selected(old('role', $user['role']) === 'admin')>Admin GA / IT</option>
+                                <option value="finance" @selected(old('role', $user['role']) === 'finance')>Finance</option>
+                                <option value="staff" @selected(old('role', $user['role']) === 'staff')>Staff</option>
+                            </select>
+                            @error('role')
+                                <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            <label class="label" for="user_password_{{ $user['id'] }}">Password Baru</label>
+                            <input id="user_password_{{ $user['id'] }}" name="password" type="password" class="input" placeholder="Kosongkan jika tidak diubah">
+                            @error('password')
+                                <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+                </form>
+                <x-slot:footer>
+                    <button type="button" class="btn btn-secondary" @click="$dispatch('close-modal', 'user-edit-{{ $user['id'] }}')">Batal</button>
+                    <button type="submit" form="user-edit-form-{{ $user['id'] }}" class="btn btn-primary">Simpan Perubahan</button>
+                </x-slot:footer>
+            </x-modal>
+        @endforeach
     </div>
 @endsection

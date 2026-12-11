@@ -180,7 +180,7 @@
         @endif
 
         <x-modal name="maintenance-form" title="Lapor Service" subtitle="Catat kerusakan barang dan kebutuhan perbaikan.">
-            <form id="maintenance-form" class="space-y-4" @submit.prevent="$dispatch('close-modal', 'maintenance-form'); $store.toast.push('Mode Prototype - laporan service tidak disimpan.')">
+            <form id="maintenance-form" class="space-y-4" @submit.prevent="$dispatch('close-modal', 'maintenance-form'); $store.toast.push('Input laporan service dari halaman ini aktif di Fase 3.')">
                 <div>
                     <label class="label" for="maintenance_item">Barang</label>
                     <select id="maintenance_item" class="select" required>

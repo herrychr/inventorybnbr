@@ -8,7 +8,7 @@
         <x-page-header
             eyebrow="Input barang"
             title="Tambah Barang"
-            subtitle="Lengkapi data barang. Kode barang dibuat otomatis dan form ini belum menyimpan ke database."
+            subtitle="Lengkapi data barang. Kode barang dibuat otomatis saat data disimpan ke database."
         >
             <x-slot:actions>
                 <a href="{{ route('items.index') }}" class="btn btn-secondary">
@@ -18,10 +18,21 @@
             </x-slot:actions>
         </x-page-header>
 
-        <div class="mb-5 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[11px] leading-5 text-amber-800">
+        <div class="mb-5 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[11px] leading-5 text-emerald-800">
             <x-icon name="info" class="mt-0.5 h-4 w-4 shrink-0" />
-            <p>Fase 1 adalah prototipe UI. Semua isian, validasi, dan tombol simpan bersifat demo dan tidak disimpan.</p>
+            <p>Form terhubung ke database. Kode barang dihasilkan otomatis dari kode kategori, tahun, dan nomor urut.</p>
         </div>
+
+        @if ($errors->any())
+            <div class="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[11px] leading-5 text-rose-700">
+                <p class="font-semibold">Periksa kembali isian formulir.</p>
+                <ul class="mt-1 list-disc pl-4">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
         @include('items._form', [
             'item' => $item,

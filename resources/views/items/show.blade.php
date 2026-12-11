@@ -146,7 +146,7 @@
                                 </dl>
 
                                 <p class="mt-3 text-[10px] leading-5 text-emerald-700/60">
-                                    Angka merupakan data dummy Fase 1. Perhitungan resmi via DepreciationService diterapkan di Fase 4.
+                                    Angka dihitung dari data barang di database. Perhitungan resmi via DepreciationService diterapkan di Fase 4.
                                 </p>
                             </div>
                         @endif
@@ -424,7 +424,7 @@
 
         {{-- Modals --}}
         <x-modal name="transfer" title="Pindah Ruangan" subtitle="Mutasi lokasi barang akan tercatat sebagai transaksi TRANSFER.">
-            <form id="transfer-form" class="space-y-4" @submit.prevent="$dispatch('close-modal', 'transfer'); $store.toast.push('Mode Prototype - mutasi ruangan tidak disimpan.')">
+            <form id="transfer-form" class="space-y-4" @submit.prevent="$dispatch('close-modal', 'transfer'); $store.toast.push('Mutasi ruangan tersimpan otomatis di Fase 3.')">
                 <div>
                     <label class="label">Dari Ruangan</label>
                     <input type="text" readonly value="{{ $item['room_name'] }}" class="input bg-slate-50 text-slate-500">
@@ -455,7 +455,7 @@
         </x-modal>
 
         <x-modal name="service" title="Lapor Service" subtitle="Catat kerusakan dan proses perbaikan barang.">
-            <form id="service-form" class="space-y-4" @submit.prevent="$dispatch('close-modal', 'service'); $store.toast.push('Mode Prototype - laporan service tidak disimpan.')">
+            <form id="service-form" class="space-y-4" @submit.prevent="$dispatch('close-modal', 'service'); $store.toast.push('Input laporan service aktif di Fase 3.')">
                 <div>
                     <label class="label">Barang</label>
                     <input type="text" readonly value="{{ $item['name'] }} · {{ $item['item_code'] }}" class="input bg-slate-50 text-slate-500">
@@ -495,7 +495,7 @@
         </x-modal>
 
         <x-modal name="assign" title="Serahkan Aset" subtitle="Tracking serah terima aset ke karyawan.">
-            <form id="assign-form" class="space-y-4" @submit.prevent="$dispatch('close-modal', 'assign'); $store.toast.push('Mode Prototype - assignment tidak disimpan.')">
+            <form id="assign-form" class="space-y-4" @submit.prevent="$dispatch('close-modal', 'assign'); $store.toast.push('Serah terima aset aktif di Fase 3.')">
                 <div>
                     <label class="label">Barang</label>
                     <input type="text" readonly value="{{ $item['name'] }} · {{ $item['item_code'] }}" class="input bg-slate-50 text-slate-500">

@@ -7,22 +7,6 @@ window.Alpine = Alpine;
 /*  Storage helpers                                                           */
 /* -------------------------------------------------------------------------- */
 
-function readStorage(key, fallback = null) {
-    try {
-        return window.localStorage.getItem(key) ?? fallback;
-    } catch {
-        return fallback;
-    }
-}
-
-function writeStorage(key, value) {
-    try {
-        window.localStorage.setItem(key, value);
-    } catch {
-        // Demo-only convenience; the page must work without storage.
-    }
-}
-
 function readStorageJson(key, fallback) {
     try {
         const raw = window.localStorage.getItem(key);
@@ -207,32 +191,27 @@ const ROLE_META = {
 };
 
 document.addEventListener('alpine:init', () => {
+    // The authenticated user is injected by layouts/app.blade.php. The store keeps
+    // the existing permission-gated UI in sync with the real server-side role.
+    const authUser = window.__authUser ?? null;
+
     Alpine.store('demo', {
-        role: ROLE_MATRIX[readStorage('demo_role', 'admin')] ? readStorage('demo_role', 'admin') : 'admin',
+        role: authUser?.role && ROLE_MATRIX[authUser.role] ? authUser.role : 'staff',
 
         can(permission) {
             return (ROLE_MATRIX[this.role] ?? []).includes(permission);
         },
 
-        setRole(role) {
-            if (!ROLE_MATRIX[role]) {
-                return;
-            }
-
-            this.role = role;
-            writeStorage('demo_role', role);
-        },
-
         get roleLabel() {
-            return ROLE_META[this.role].label;
+            return authUser?.roleLabel ?? ROLE_META[this.role].label;
         },
 
         get userName() {
-            return ROLE_META[this.role].name;
+            return authUser?.name ?? ROLE_META[this.role].name;
         },
 
         get initials() {
-            return ROLE_META[this.role].initials;
+            return authUser?.initials ?? ROLE_META[this.role].initials;
         },
 
         get description() {

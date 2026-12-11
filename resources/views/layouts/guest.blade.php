@@ -7,13 +7,21 @@
     <meta name="theme-color" content="#0b1b33">
     <title>@yield('title', 'Masuk') · Inventori BNBR</title>
 
+    <script>
+        window.__flash = @json(
+            session('status')
+                ? ['type' => 'info', 'message' => session('status')]
+                : (session('error') ? ['type' => 'error', 'message' => session('error')] : null)
+        );
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-full font-sans text-slate-800 antialiased">
+<body class="min-h-full font-sans text-slate-800 antialiased" x-data x-init="if (window.__flash?.message) $store.toast.push(window.__flash.message, window.__flash.type ?? 'info')">
     <div
         x-data
         x-cloak
@@ -26,7 +34,7 @@
                 <x-icon name="info" class="h-5 w-5" />
             </span>
             <div class="min-w-0 flex-1">
-                <p class="text-xs font-bold text-slate-900">Mode Prototype</p>
+                <p class="text-xs font-bold text-slate-900" x-text="$store.toast.type === 'error' ? 'Perhatian' : 'Berhasil'"></p>
                 <p class="mt-0.5 text-xs leading-5 text-slate-600" x-text="$store.toast.message"></p>
             </div>
             <button type="button" class="icon-btn h-8 w-8 shrink-0 border-0 bg-transparent shadow-none" @click="$store.toast.open = false" aria-label="Tutup notifikasi">
@@ -56,7 +64,7 @@
                 <div class="mt-14 max-w-lg">
                     <p class="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-300">
                         <x-icon name="sparkles" class="h-3.5 w-3.5" />
-                        Fase 1 · UI Prototype
+                        Fase 2 · Terhubung MySQL
                     </p>
                     <h1 class="text-4xl font-extrabold leading-[1.12] tracking-tight xl:text-[44px]">
                         Satu tempat untuk seluruh
@@ -124,7 +132,7 @@
                 @yield('content')
 
                 <p class="mt-8 text-center text-[11px] leading-5 text-slate-400">
-                    Prototype Fase 1 · Data dummy · Autentikasi &amp; RBAC aktif di Fase 2
+                    Fase 2 · Autentikasi &amp; RBAC aktif · Data tersimpan di MySQL
                 </p>
             </div>
         </main>
