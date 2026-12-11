@@ -200,7 +200,7 @@ CREATE TABLE asset_maintenances (
 - Export setiap laporan ke Excel (`.xlsx`, `maatwebsite/excel`) dan PDF (DomPDF), mengikuti filter aktif dan mencantumkan periode/filter serta baris total.
 - **Gate Check:** `[x]` **Final Sign-Off Project Owner**
 
-### Fase 5: Master Karyawan & Akses GA-only *(In Progress — 2026-12-12)*
+### Fase 5: Master Karyawan & Akses GA-only *(Signed Off 2026-12-12)*
 - Tabel `employees` (nama + email) terpisah dari `users`; karyawan tidak memiliki password/role
   dan tidak dapat login.
 - Menu **Karyawan** dengan CRUD dan import `.xlsx`/`.csv`; email duplikat memperbarui data lama.

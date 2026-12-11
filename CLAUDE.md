@@ -5,11 +5,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project state & hard constraints
 Selalu ikuti PRD.md dan SPEC.md serta tunggu approval sebelum pindah fase.
 
-`PRD.md` and `SPEC.md` are authoritative. Fase 4 is signed off; **Fase 5 (Master Karyawan &
-Akses GA-only) is implemented and awaiting Final Sign-Off** in `PRD.md`.
+`PRD.md` and `SPEC.md` are authoritative. Fase 4 and **Fase 5 (Master Karyawan & Akses
+GA-only) are signed off**; the Fase 5 Final Sign-Off was recorded in `PRD.md` on 2026-12-12.
+All PRD phases are complete.
 
-- **Phase gate:** Do not start work beyond Fase 5 (new product scope, payments, external
-  integrations, etc.) until the Project Owner records the final sign-off in `PRD.md`.
+- **Phase gate:** Do not begin new product scope (payments, external integrations, etc.) without a
+  new explicit instruction from the Project Owner.
 - Stack is **Laravel 13.x / PHP 8.3 / MySQL 8.0+**, Blade, Tailwind CSS v3, Alpine.js 3, Vite 5.
   PHP must have `ext-zip` enabled for `.xlsx` report export and employee import
   (`maatwebsite/excel` ^4.0).
@@ -24,7 +25,7 @@ Akses GA-only) is implemented and awaiting Final Sign-Off** in `PRD.md`.
   (transactions/transfers/assignments/service), scan logging, real QR/barcode encoders, DomPDF
   label PDFs, the `html5-qrcode` camera scanner, straight-line depreciation, low-stock alerts,
   and report exports (Excel/PDF) are real and persistent. Only Admin GA/IT has a login account;
-  employees live in `employees` and never log in. Fase 5 awaits final sign-off.
+  employees live in `employees` and never log in. Fase 5 is signed off.
 
 ## Commands
 
@@ -243,5 +244,5 @@ Fase 3 remains: atomic transfers + stock transactions, assignments/returns, serv
 scan logging, transaction history, real QR/Code128 encoders, DomPDF label PDFs, and the
 `html5-qrcode` camera scanner.
 
-Final Sign-Off for Fase 5 is still `[ ]` in `PRD.md`. Stop after Fase 5 work and wait for the
-Project Owner before starting new scope.
+Final Sign-Off for Fase 5 was recorded in `PRD.md` on 2026-12-12 (`[x]`). All phases are
+complete; do not start new scope without a new explicit instruction from the Project Owner.

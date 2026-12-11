@@ -1,7 +1,7 @@
 # Panduan Pengguna Inventori BNBR
 
 **Aplikasi:** Inventori BNBR — Sistem Manajemen Inventori & Aset Perusahaan
-**Versi dokumen:** 1.1 (Fase 1–5; Fase 5 menunggu Final Sign-Off)
+**Versi dokumen:** 1.1 (Fase 1–5; Final Sign-Off 12 Desember 2026)
 **Diperuntukkan bagi:** Admin GA/IT
 
 ---

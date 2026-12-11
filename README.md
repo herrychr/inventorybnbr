@@ -6,9 +6,9 @@ ruangan, serah terima, service), mencetak label QR/Barcode, menghitung penyusuta
 straight-line, serta menyediakan laporan Excel/PDF. Karyawan disimpan terpisah dari akun login
 dan dapat diimpor dari Excel/CSV.
 
-**Status proyek:** Fase 1–4 sudah **Final Sign-Off (11 Desember 2026)**. Fase 5 (Master Karyawan &
-Akses GA-only) sudah diimplementasikan dan **menunggu Final Sign-Off Project Owner** di
-`PRD.md`.
+**Status proyek:** Fase 1–5 sudah **Final Sign-Off**. Sign-off Fase 4 tercatat 11 Desember 2026
+dan Fase 5 (Master Karyawan & Akses GA-only) tercatat 12 Desember 2026. Pekerjaan baru di luar
+lingkup PRD memerlukan instruksi eksplisit berikutnya.
 
 ---
 
@@ -422,7 +422,7 @@ php artisan about --only=environment
 
 ## 14. Dokumen Terkait
 
-- `PRD.md` — product requirements & phase gate (Final Sign-Off Fase 4: `[x]`; Fase 5: `[ ]`).
+- `PRD.md` — product requirements & phase gate (Final Sign-Off Fase 4: `[x]`; Fase 5: `[x]`).
 - `SPEC.md` — technical specification.
 - `USER_MANUAL.md` — panduan pengguna non-teknis.
 - `CLAUDE.md` — panduan kontribusi untuk Claude Code.
