@@ -15,8 +15,6 @@
             fill(role) {
                 const accounts = {
                     admin: ['admin@inventori.test', 'demo12345'],
-                    finance: ['siti.finance@inventori.test', 'demo12345'],
-                    staff: ['budi.it@inventori.test', 'demo12345'],
                 };
 
                 if (! accounts[role]) {
@@ -32,14 +30,14 @@
         <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-600">Selamat datang kembali</p>
         <h2 class="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Masuk ke dashboard</h2>
         <p class="mt-2 text-sm leading-6 text-slate-500">
-            Gunakan akun yang terdaftar. Menu dan aksi mengikuti role akun Anda.
+            Gunakan akun Admin GA/IT yang terdaftar. Aplikasi ini tidak memakai akun karyawan.
         </p>
 
         <div class="card mt-6 p-5 sm:p-6">
             <p class="label mb-2">Akun demo cepat</p>
 
-            <div class="grid grid-cols-3 gap-2">
-                @foreach (['admin' => ['Admin', 'shield'], 'finance' => ['Finance', 'currency'], 'staff' => ['Staff', 'user']] as $roleKey => [$roleLabel, $roleIcon])
+            <div class="grid grid-cols-1 gap-2">
+                @foreach (['admin' => ['Admin GA / IT', 'shield']] as $roleKey => [$roleLabel, $roleIcon])
                     <button
                         type="button"
                         @click="fill('{{ $roleKey }}')"
@@ -58,7 +56,7 @@
             <div class="mt-3 flex items-start gap-2 rounded-xl bg-slate-50 p-3">
                 <x-icon name="info" class="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
                 <p class="text-[11px] leading-5 text-slate-500">
-                    Akun seed memakai password <span class="font-mono font-semibold text-slate-700">demo12345</span>. Klik salah satu peran untuk mengisi email demo.
+                    Akun seed memakai password <span class="font-mono font-semibold text-slate-700">demo12345</span>. Klik tombol Admin untuk mengisi email demo.
                 </p>
             </div>
 
@@ -142,8 +140,8 @@
                     Autentikasi aktif
                 </span>
                 <span class="inline-flex items-center gap-1 font-semibold text-emerald-600">
-                    <x-icon name="users" class="h-3.5 w-3.5" />
-                    RBAC Admin · Finance · Staff
+                    <x-icon name="shield" class="h-3.5 w-3.5" />
+                    Akses Admin GA/IT
                 </span>
             </div>
         </div>

@@ -210,8 +210,8 @@
                                         @foreach ($assignments as $assignment)
                                             <tr>
                                                 <td class="table-td pl-0">
-                                                    <span class="block text-xs font-semibold text-slate-900">{{ $assignment['user_name'] }}</span>
-                                                    <span class="mt-0.5 block text-[10px] text-slate-400">{{ $assignment['department'] }}</span>
+                                                    <span class="block text-xs font-semibold text-slate-900">{{ $assignment['employee_name'] }}</span>
+                                                    <span class="mt-0.5 block text-[10px] text-slate-400">{{ $assignment['employee_email'] }}</span>
                                                     @if ($assignment['notes'])
                                                         <span class="mt-1 block max-w-xs whitespace-pre-line text-[10px] leading-4 text-slate-400">{{ $assignment['notes'] }}</span>
                                                     @endif
@@ -230,7 +230,7 @@
                                                             <button
                                                                 type="button"
                                                                 class="icon-btn h-8 w-8"
-                                                                aria-label="Kembalikan aset dari {{ $assignment['user_name'] }}"
+                                                                aria-label="Kembalikan aset dari {{ $assignment['employee_name'] }}"
                                                                 @click="$dispatch('open-modal', 'return-assignment')"
                                                             >
                                                                 <x-icon name="arrow-left" class="h-4 w-4" />
@@ -413,7 +413,7 @@
                                     <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600"><x-icon name="arrow-left" class="h-4 w-4" /></span>
                                     <span class="min-w-0 flex-1">
                                         <span class="block text-xs font-semibold text-slate-900">Kembalikan Aset</span>
-                                        <span class="block text-[10px] text-slate-400">Dari {{ $activeAssignment['user_name'] }}</span>
+                                        <span class="block text-[10px] text-slate-400">Dari {{ $activeAssignment['employee_name'] }}</span>
                                     </span>
                                     <x-icon name="chevron-right" class="h-4 w-4 shrink-0 text-slate-300" />
                                 </button>
@@ -589,7 +589,7 @@
                 name="assign"
                 title="Serahkan Aset"
                 subtitle="Tracking serah terima aset ke karyawan."
-                :auto-open="$errors->hasAny(['assign_user_id', 'assign_date', 'assign_condition', 'assign_notes'])"
+                :auto-open="$errors->hasAny(['assign_employee_id', 'assign_date', 'assign_condition', 'assign_notes'])"
             >
                 <form id="assign-form" method="POST" action="{{ route('assignments.store', $item['id']) }}" class="space-y-4">
                     @csrf
@@ -599,14 +599,14 @@
                         <input type="text" readonly value="{{ $item['name'] }} · {{ $item['item_code'] }}" class="input bg-slate-50 text-slate-500">
                     </div>
                     <div>
-                        <label class="label" for="assign_user_id">Karyawan</label>
-                        <select id="assign_user_id" name="assign_user_id" class="select" required>
+                        <label class="label" for="assign_employee_id">Karyawan</label>
+                        <select id="assign_employee_id" name="assign_employee_id" class="select" required>
                             <option value="">Pilih karyawan</option>
-                            @foreach ($users as $user)
-                                <option value="{{ $user['id'] }}" @selected((string) old('assign_user_id') === (string) $user['id'])>{{ $user['name'] }} · {{ $user['department'] }}</option>
+                            @foreach ($employees as $employee)
+                                <option value="{{ $employee['id'] }}" @selected((string) old('assign_employee_id') === (string) $employee['id'])>{{ $employee['name'] }} · {{ $employee['email'] }}</option>
                             @endforeach
                         </select>
-                        @error('assign_user_id')
+                        @error('assign_employee_id')
                             <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p>
                         @enderror
                     </div>
@@ -648,7 +648,7 @@
                 <x-modal
                     name="return-assignment"
                     title="Kembalikan Aset"
-                    subtitle="Catat pengembalian aset dari {{ $activeAssignment['user_name'] }}."
+                    subtitle="Catat pengembalian aset dari {{ $activeAssignment['employee_name'] }}."
                     :auto-open="$errors->hasAny(['return_date', 'return_condition', 'return_notes'])"
                 >
                     <form id="return-form" method="POST" action="{{ route('assignments.return', $activeAssignment['id']) }}" class="space-y-4">
@@ -657,7 +657,7 @@
                         <input type="hidden" name="redirect_to" value="item">
                         <div>
                             <label class="label">Pemegang Saat Ini</label>
-                            <input type="text" readonly value="{{ $activeAssignment['user_name'] }} · {{ $activeAssignment['department'] }}" class="input bg-slate-50 text-slate-500">
+                            <input type="text" readonly value="{{ $activeAssignment['employee_name'] }} · {{ $activeAssignment['employee_email'] }}" class="input bg-slate-50 text-slate-500">
                         </div>
                         <div class="grid gap-4 sm:grid-cols-2">
                             <div>

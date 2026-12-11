@@ -6,7 +6,7 @@
 @section('content')
     <div class="space-y-5">
         <x-page-header
-            eyebrow="Finance & reporting"
+            eyebrow="Reporting"
             title="Laporan & Export"
             subtitle="Laporan aset, mutasi ruangan, dan penyusutan. Setiap laporan dapat difilter lalu diunduh sebagai Excel atau PDF."
         >
@@ -144,7 +144,7 @@
             <div class="card p-5">
                 <div class="flex items-center gap-2 text-emerald-600">
                     <x-icon name="sparkles" class="h-4 w-4" />
-                    <h2 class="text-sm font-bold text-slate-900">Fase 4 · Finance</h2>
+                    <h2 class="text-sm font-bold text-slate-900">Fase 4 · Reporting</h2>
                 </div>
                 <p class="mt-2 text-xs leading-6 text-slate-500">
                     Penyusutan memakai metode <span class="font-semibold text-slate-700">straight-line</span>. Export

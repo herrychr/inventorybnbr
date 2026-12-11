@@ -22,7 +22,7 @@ class ReportExportTest extends TestCase
         return User::where('email', $email)->firstOrFail();
     }
 
-    public function test_admin_and_finance_can_open_every_report(): void
+    public function test_admin_can_open_every_report(): void
     {
         $paths = [
             '/reports' => 'Laporan & Export',
@@ -31,19 +31,17 @@ class ReportExportTest extends TestCase
             '/reports/depreciation' => 'Laporan Penyusutan Aset',
         ];
 
-        foreach (['admin@inventori.test', 'siti.finance@inventori.test'] as $email) {
-            $user = $this->user($email);
+        $admin = $this->user('admin@inventori.test');
 
-            foreach ($paths as $path => $title) {
-                $this->actingAs($user)
-                    ->get($path)
-                    ->assertOk()
-                    ->assertSee($title);
-            }
+        foreach ($paths as $path => $title) {
+            $this->actingAs($admin)
+                ->get($path)
+                ->assertOk()
+                ->assertSee($title);
         }
     }
 
-    public function test_staff_cannot_open_or_export_reports(): void
+    public function test_non_admin_cannot_open_or_export_reports(): void
     {
         $staff = $this->user('budi.it@inventori.test');
 

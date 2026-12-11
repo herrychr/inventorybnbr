@@ -31,7 +31,8 @@
                 ['label' => 'Lokasi', 'icon' => 'building', 'route' => 'master.locations', 'active' => 'master.locations', 'permission' => 'master'],
                 ['label' => 'Ruangan', 'icon' => 'door', 'route' => 'master.rooms', 'active' => 'master.rooms', 'permission' => 'master'],
                 ['label' => 'Kategori', 'icon' => 'category', 'route' => 'master.categories', 'active' => 'master.categories', 'permission' => 'master'],
-                ['label' => 'Pengguna', 'icon' => 'users', 'route' => 'master.users', 'active' => 'master.users', 'permission' => 'master'],
+                ['label' => 'Karyawan', 'icon' => 'users', 'route' => 'master.employees', 'active' => 'master.employees*', 'permission' => 'master'],
+                ['label' => 'Akun Admin', 'icon' => 'shield', 'route' => 'master.users', 'active' => 'master.users*', 'permission' => 'master'],
             ],
         ],
         [
@@ -74,10 +75,10 @@
     <div class="mx-1 rounded-xl border border-white/10 bg-white/[0.04] p-3">
         <div class="flex items-center gap-2 text-emerald-300">
             <x-icon name="sparkles" class="h-4 w-4" />
-            <span class="text-[11px] font-semibold uppercase tracking-wider">Fase 4</span>
+            <span class="text-[11px] font-semibold uppercase tracking-wider">Fase 5</span>
         </div>
         <p class="mt-1.5 text-[11px] leading-5 text-white/45">
-            Penyusutan, alert stok, dan laporan Excel/PDF siap dipakai.
+            Master karyawan, import data, dan akses Admin GA/IT.
         </p>
     </div>
 </nav>

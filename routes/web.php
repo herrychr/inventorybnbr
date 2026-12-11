@@ -4,6 +4,7 @@ use App\Http\Controllers\AssignmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\LabelController;
 use App\Http\Controllers\LocationController;
@@ -31,26 +32,28 @@ Route::post('/logout', [AuthController::class, 'logout'])
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Read-only item access is available to every role.
+    // Read-only item access for authenticated Admin accounts.
     Route::get('/items', [ItemController::class, 'index'])->name('items.index');
     // Keep "create" and "scan" above the dynamic {item_code} route.
     Route::get('/items/create', [ItemController::class, 'create'])
         ->middleware('role:admin')
         ->name('items.create');
-    Route::get('/items/scan/{item_code}', [ItemController::class, 'scan'])->name('items.scan');
+    Route::get('/items/scan/{item_code}', [ItemController::class, 'scan'])
+        ->middleware('role:admin')
+        ->name('items.scan');
     Route::get('/items/{item_code}', [ItemController::class, 'show'])->name('items.show');
 
     Route::get('/maintenances', [MaintenanceController::class, 'index'])->name('maintenances.index');
 
-    // Read-only lifecycle history is available to every authenticated role.
+    // Read-only lifecycle history for authenticated Admin accounts.
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
 
-    // Staff may report damage; only admin may manage the full lifecycle.
+    // Service reporting and updates are Admin-only.
     Route::post('/maintenances', [MaintenanceController::class, 'store'])
-        ->middleware('role:admin,staff')
+        ->middleware('role:admin')
         ->name('maintenances.store');
 
-    Route::middleware('role:admin,finance')->group(function () {
+    Route::middleware('role:admin')->group(function () {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/assets', [ReportController::class, 'assets'])->name('reports.assets');
         Route::get('/reports/mutations', [ReportController::class, 'mutations'])->name('reports.mutations');
@@ -92,6 +95,13 @@ Route::middleware('auth')->group(function () {
         Route::put('/master/categories/{category}', [CategoryController::class, 'update'])->name('master.categories.update');
         Route::delete('/master/categories/{category}', [CategoryController::class, 'destroy'])->name('master.categories.destroy');
 
+        Route::get('/master/employees', [EmployeeController::class, 'index'])->name('master.employees');
+        Route::post('/master/employees', [EmployeeController::class, 'store'])->name('master.employees.store');
+        Route::post('/master/employees/import', [EmployeeController::class, 'import'])->name('master.employees.import');
+        Route::get('/master/employees/template', [EmployeeController::class, 'template'])->name('master.employees.template');
+        Route::put('/master/employees/{employee}', [EmployeeController::class, 'update'])->name('master.employees.update');
+        Route::delete('/master/employees/{employee}', [EmployeeController::class, 'destroy'])->name('master.employees.destroy');
+
         Route::get('/master/users', [UserController::class, 'index'])->name('master.users');
         Route::post('/master/users', [UserController::class, 'store'])->name('master.users.store');
         Route::put('/master/users/{user}', [UserController::class, 'update'])->name('master.users.update');
@@ -99,6 +109,6 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::get('/scan', [ScanController::class, 'index'])
-        ->middleware('role:admin,staff')
+        ->middleware('role:admin')
         ->name('scan.index');
 });

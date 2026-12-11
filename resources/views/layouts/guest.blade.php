@@ -64,7 +64,7 @@
                 <div class="mt-14 max-w-lg">
                     <p class="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-300">
                         <x-icon name="sparkles" class="h-3.5 w-3.5" />
-                        Fase 4 · Finance & reporting
+                        Fase 5 · Karyawan & laporan
                     </p>
                     <h1 class="text-4xl font-extrabold leading-[1.12] tracking-tight xl:text-[44px]">
                         Satu tempat untuk seluruh
@@ -132,7 +132,7 @@
                 @yield('content')
 
                 <p class="mt-8 text-center text-[11px] leading-5 text-slate-400">
-                    Fase 4 · Penyusutan, alert stok &amp; laporan Excel/PDF
+                    Fase 5 · Master karyawan, import &amp; akses Admin GA/IT
                 </p>
             </div>
         </main>

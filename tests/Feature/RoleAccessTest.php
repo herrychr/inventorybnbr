@@ -22,65 +22,63 @@ class RoleAccessTest extends TestCase
         return User::where('email', $email)->firstOrFail();
     }
 
-    public function test_finance_can_read_assets_and_service_but_not_manage_them(): void
-    {
-        $finance = $this->user('siti.finance@inventori.test');
-
-        $this->actingAs($finance)->get('/dashboard')->assertOk();
-        $this->actingAs($finance)->get('/items')->assertOk();
-        $this->actingAs($finance)->get('/items/LPT-2024-0001')->assertOk();
-        $this->actingAs($finance)->get('/maintenances')->assertOk();
-        $this->actingAs($finance)->get('/transactions')->assertOk();
-        $this->actingAs($finance)->get('/reports')->assertOk();
-        $this->actingAs($finance)->get('/reports/depreciation')->assertOk();
-
-        $this->actingAs($finance)->get('/master/locations')->assertForbidden();
-        $this->actingAs($finance)->get('/items/create')->assertForbidden();
-        $this->actingAs($finance)->get('/labels')->assertForbidden();
-        $this->actingAs($finance)->get('/scan')->assertForbidden();
-        $this->actingAs($finance)
-            ->post('/transactions', [
-                'stock_item_id' => 1,
-                'stock_type' => 'IN',
-                'stock_quantity' => 1,
-            ])
-            ->assertForbidden();
-    }
-
-    public function test_staff_can_scan_and_view_assets_but_not_manage_master_data(): void
-    {
-        $staff = $this->user('budi.it@inventori.test');
-
-        $this->actingAs($staff)->get('/dashboard')->assertOk();
-        $this->actingAs($staff)->get('/items')->assertOk();
-        $this->actingAs($staff)->get('/scan')->assertOk();
-        $this->actingAs($staff)->get('/maintenances')->assertOk();
-        $this->actingAs($staff)->get('/transactions')->assertOk();
-
-        $this->actingAs($staff)->get('/master/users')->assertForbidden();
-        $this->actingAs($staff)->get('/items/create')->assertForbidden();
-        $this->actingAs($staff)->get('/labels')->assertForbidden();
-        $this->actingAs($staff)->get('/reports')->assertForbidden();
-    }
-
     public function test_admin_can_access_every_protected_area(): void
     {
         $admin = $this->user('admin@inventori.test');
 
-        foreach (['/master/locations', '/master/rooms', '/master/categories', '/master/users', '/items/create', '/labels', '/scan', '/reports', '/reports/depreciation'] as $path) {
+        $paths = [
+            '/dashboard',
+            '/items',
+            '/items/create',
+            '/labels',
+            '/scan',
+            '/transactions',
+            '/maintenances',
+            '/reports',
+            '/reports/assets',
+            '/reports/mutations',
+            '/reports/depreciation',
+            '/master/locations',
+            '/master/rooms',
+            '/master/categories',
+            '/master/employees',
+            '/master/users',
+        ];
+
+        foreach ($paths as $path) {
             $this->actingAs($admin)->get($path)->assertOk();
         }
     }
 
-    public function test_finance_cannot_submit_master_data_changes(): void
+    public function test_inactive_finance_and_staff_accounts_cannot_access_admin_areas(): void
     {
         $finance = $this->user('siti.finance@inventori.test');
+        $staff = $this->user('budi.it@inventori.test');
 
-        $this->actingAs($finance)
-            ->post('/master/locations', ['name' => 'Lokasi Ilegal'])
-            ->assertForbidden();
+        foreach ([$finance, $staff] as $user) {
+            $this->assertFalse($user->isActive());
+
+            foreach (['/reports', '/scan', '/master/employees', '/master/users', '/labels'] as $path) {
+                $this->actingAs($user)->get($path)->assertForbidden();
+            }
+
+            $this->actingAs($user)
+                ->post('/master/locations', ['name' => 'Lokasi Ilegal'])
+                ->assertForbidden();
+        }
 
         $this->assertDatabaseMissing('locations', ['name' => 'Lokasi Ilegal']);
         $this->assertSame(3, Location::count());
+    }
+
+    public function test_admin_can_manage_master_data_and_lifecycle_writes(): void
+    {
+        $admin = $this->user('admin@inventori.test');
+
+        $this->actingAs($admin)
+            ->post('/master/locations', ['name' => 'Cabang Uji'])
+            ->assertRedirect(route('master.locations'));
+
+        $this->assertDatabaseHas('locations', ['name' => 'Cabang Uji']);
     }
 }

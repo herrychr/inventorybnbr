@@ -31,10 +31,9 @@ const ROLE_MATRIX = {
         'master',
         'service.view',
         'service.manage',
+        'service.report',
         'reports',
     ],
-    finance: ['dashboard', 'items.view', 'transactions.view', 'service.view', 'reports'],
-    staff: ['dashboard', 'items.view', 'transactions.view', 'scan', 'service.view', 'service.report'],
 };
 
 const ROLE_META = {
@@ -42,19 +41,7 @@ const ROLE_META = {
         label: 'Admin GA / IT',
         name: 'Admin GA / IT',
         initials: 'AG',
-        description: 'Akses penuh ke master data, barang, mutasi, service, dan cetak label.',
-    },
-    finance: {
-        label: 'Finance',
-        name: 'Siti Rahmawati',
-        initials: 'SR',
-        description: 'Akses baca ke daftar aset, nilai buku, dan riwayat service.',
-    },
-    staff: {
-        label: 'Staff',
-        name: 'Budi Santoso',
-        initials: 'BS',
-        description: 'Akses ke aset yang dipegang, scan QR, dan laporan kerusakan.',
+        description: 'Akses penuh ke master data, karyawan, barang, lifecycle, label, dan laporan.',
     },
 };
 
@@ -64,7 +51,7 @@ document.addEventListener('alpine:init', () => {
     const authUser = window.__authUser ?? null;
 
     Alpine.store('demo', {
-        role: authUser?.role && ROLE_MATRIX[authUser.role] ? authUser.role : 'staff',
+        role: authUser?.role && ROLE_MATRIX[authUser.role] ? authUser.role : 'admin',
 
         can(permission) {
             return (ROLE_MATRIX[this.role] ?? []).includes(permission);

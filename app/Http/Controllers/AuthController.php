@@ -38,6 +38,16 @@ class AuthController extends Controller
             ]);
         }
 
+        if (! Auth::user()?->isActive()) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages([
+                'email' => 'Akun ini tidak aktif. Hubungi Admin GA/IT.',
+            ]);
+        }
+
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard'))

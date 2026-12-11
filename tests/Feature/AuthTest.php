@@ -39,6 +39,18 @@ class AuthTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_inactive_employee_accounts_cannot_login(): void
+    {
+        $response = $this->from('/login')->post('/login', [
+            'email' => 'siti.finance@inventori.test',
+            'password' => 'demo12345',
+        ]);
+
+        $response->assertRedirect('/login');
+        $response->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
     public function test_authenticated_user_is_redirected_away_from_login_page(): void
     {
         $admin = User::where('email', 'admin@inventori.test')->firstOrFail();

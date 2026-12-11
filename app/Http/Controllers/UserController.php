@@ -7,49 +7,33 @@ use App\Models\User;
 use App\Support\InventoryData;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class UserController extends Controller
 {
-    public function index(Request $request): View
+    public function index(): View
     {
-        $role = $request->query('role');
-        $allUsers = InventoryData::usersWithCounts();
-        $users = $allUsers;
-
-        if ($role && in_array($role, User::ROLES, true)) {
-            $users = array_values(array_filter(
-                $users,
-                fn (array $user) => $user['role'] === $role,
-            ));
-        }
-
         return view('master.users', [
-            'users' => $users,
-            'role' => $role,
-            'roleCounts' => collect($allUsers)->countBy('role')->all(),
+            'users' => InventoryData::activeUsers(),
         ]);
     }
 
     public function store(UserRequest $request): RedirectResponse
     {
-        $user = User::create($request->validated());
+        $user = User::create([
+            ...$request->validated(),
+            'role' => User::ROLE_ADMIN,
+            'is_active' => true,
+        ]);
 
         return redirect()
             ->route('master.users')
-            ->with('status', 'Pengguna '.$user->name.' berhasil ditambahkan.');
+            ->with('status', 'Akun admin '.$user->name.' berhasil ditambahkan.');
     }
 
     public function update(UserRequest $request, User $user): RedirectResponse
     {
         $data = $request->validated();
-
-        if ($user->is(Auth::user()) && $data['role'] !== User::ROLE_ADMIN) {
-            return redirect()
-                ->route('master.users')
-                ->with('error', 'Anda tidak dapat menurunkan role akun yang sedang digunakan.');
-        }
 
         if (blank($data['password'] ?? null)) {
             unset($data['password']);
@@ -59,7 +43,7 @@ class UserController extends Controller
 
         return redirect()
             ->route('master.users')
-            ->with('status', 'Pengguna '.$user->name.' berhasil diperbarui.');
+            ->with('status', 'Akun admin '.$user->name.' berhasil diperbarui.');
     }
 
     public function destroy(User $user): RedirectResponse
@@ -70,10 +54,10 @@ class UserController extends Controller
                 ->with('error', 'Anda tidak dapat menghapus akun yang sedang digunakan.');
         }
 
-        if ($user->assignments()->whereNull('returned_date')->exists()) {
+        if (User::query()->where('is_active', true)->count() <= 1) {
             return redirect()
                 ->route('master.users')
-                ->with('error', 'Pengguna masih memegang aset aktif. Kembalikan aset terlebih dahulu.');
+                ->with('error', 'Minimal satu akun admin aktif harus tetap ada.');
         }
 
         $name = $user->name;
@@ -81,6 +65,6 @@ class UserController extends Controller
 
         return redirect()
             ->route('master.users')
-            ->with('status', 'Pengguna '.$name.' berhasil dihapus.');
+            ->with('status', 'Akun admin '.$name.' berhasil dihapus.');
     }
 }

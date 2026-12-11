@@ -15,13 +15,13 @@ class AssignmentController extends Controller
     {
         if ($item->item_type !== 'asset') {
             throw ValidationException::withMessages([
-                'assign_user_id' => 'Hanya aset tetap yang dapat diserahkan ke karyawan.',
+                'assign_employee_id' => 'Hanya aset tetap yang dapat diserahkan ke karyawan.',
             ]);
         }
 
         if ($item->assignments()->whereNull('returned_date')->exists()) {
             throw ValidationException::withMessages([
-                'assign_user_id' => 'Aset ini masih dipegang karyawan lain. Catat pengembalian terlebih dahulu.',
+                'assign_employee_id' => 'Aset ini masih dipegang karyawan lain. Catat pengembalian terlebih dahulu.',
             ]);
         }
 
@@ -29,7 +29,7 @@ class AssignmentController extends Controller
 
         AssetAssignment::create([
             'item_id' => $item->id,
-            'user_id' => $data['assign_user_id'],
+            'employee_id' => $data['assign_employee_id'],
             'assigned_date' => $data['assign_date'],
             'condition_on_assign' => $data['assign_condition'],
             'notes' => $data['assign_notes'] ?? null,

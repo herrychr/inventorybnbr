@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\AssetAssignment;
 use App\Models\AssetMaintenance;
 use App\Models\Category;
+use App\Models\Employee;
 use App\Models\InventoryTransaction;
 use App\Models\Item;
 use App\Models\Location;
@@ -66,28 +67,13 @@ class InventoryData
             ->all();
     }
 
-    public static function users(): array
-    {
-        return User::query()
-            ->orderBy('id')
-            ->get()
-            ->map(fn (User $user) => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'department' => $user->department,
-                'role' => $user->role,
-            ])
-            ->all();
-    }
-
     public static function itemQuery(array $filters = []): Builder
     {
         $query = Item::query()->with([
             'category:id,code,name',
             'room:id,location_id,room_code,name,floor',
             'room.location:id,name',
-            'activeAssignment.user:id,name,department,email,role',
+            'activeAssignment.employee:id,name,email',
             'activeMaintenance:id,item_id,status,service_date',
         ]);
 
@@ -177,7 +163,7 @@ class InventoryData
         $room = $item->room;
         $location = $room?->location;
         $assignment = $item->activeAssignment;
-        $holder = $assignment?->user;
+        $holder = $assignment?->employee;
         $service = $item->activeMaintenance;
 
         $price = (float) $item->price;
@@ -215,6 +201,7 @@ class InventoryData
             'location_id' => $room->location_id ?? null,
             'holder_id' => $holder->id ?? null,
             'holder_name' => $holder->name ?? null,
+            'holder_email' => $holder->email ?? null,
             'assigned_since' => $assignment?->assigned_date?->toDateString(),
             'service_status' => $service->status ?? null,
             'in_service' => $service !== null,
@@ -233,7 +220,7 @@ class InventoryData
     public static function assignments(?int $itemId = null): array
     {
         $assignments = AssetAssignment::query()
-            ->with(['item:id,item_code,name', 'user:id,name,department'])
+            ->with(['item:id,item_code,name', 'employee:id,name,email'])
             ->when($itemId !== null, fn (Builder $query) => $query->where('item_id', $itemId))
             ->orderByDesc('assigned_date')
             ->orderByDesc('id')
@@ -241,7 +228,7 @@ class InventoryData
             ->map(fn (AssetAssignment $assignment) => [
                 'id' => $assignment->id,
                 'item_id' => $assignment->item_id,
-                'user_id' => $assignment->user_id,
+                'employee_id' => $assignment->employee_id,
                 'assigned_date' => $assignment->assigned_date?->toDateString(),
                 'returned_date' => $assignment->returned_date?->toDateString(),
                 'condition_on_assign' => $assignment->condition_on_assign,
@@ -249,13 +236,72 @@ class InventoryData
                 'notes' => $assignment->notes,
                 'item_code' => $assignment->item?->item_code ?? '-',
                 'item_name' => $assignment->item?->name ?? '-',
-                'user_name' => $assignment->user?->name ?? '-',
-                'department' => $assignment->user?->department ?? '-',
+                'employee_name' => $assignment->employee?->name ?? '-',
+                'employee_email' => $assignment->employee?->email ?? '-',
                 'is_active' => $assignment->returned_date === null,
             ])
             ->all();
 
         return $assignments;
+    }
+
+    /**
+     * All employees for the assignment picker.
+     */
+    public static function employees(): array
+    {
+        return Employee::query()
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Employee $employee) => [
+                'id' => $employee->id,
+                'name' => $employee->name,
+                'email' => $employee->email,
+            ])
+            ->all();
+    }
+
+    /**
+     * Employee directory with active assignment counts for the Karyawan page.
+     */
+    public static function employeesWithCounts(?string $search = null): array
+    {
+        $search = trim((string) $search);
+
+        return Employee::query()
+            ->when($search !== '', function (Builder $query) use ($search) {
+                $like = '%'.$search.'%';
+
+                $query->where(function (Builder $query) use ($like) {
+                    $query->where('name', 'like', $like)
+                        ->orWhere('email', 'like', $like);
+                });
+            })
+            ->with(['assignments' => fn ($query) => $query
+                ->whereNull('returned_date')
+                ->with('item:id,item_code,name')])
+            ->withCount('assignments')
+            ->orderBy('name')
+            ->get()
+            ->map(function (Employee $employee) {
+                $activeAssignments = $employee->assignments;
+
+                return [
+                    'id' => $employee->id,
+                    'name' => $employee->name,
+                    'email' => $employee->email,
+                    'assignment_count' => $employee->assignments_count,
+                    'assigned_count' => $activeAssignments->count(),
+                    'assigned_items' => $activeAssignments
+                        ->map(fn (AssetAssignment $assignment) => [
+                            'item_code' => $assignment->item?->item_code ?? '-',
+                            'item_name' => $assignment->item?->name ?? '-',
+                        ])
+                        ->values()
+                        ->all(),
+                ];
+            })
+            ->all();
     }
 
     public static function maintenances(?int $itemId = null): array
@@ -514,30 +560,19 @@ class InventoryData
             ->all();
     }
 
-    public static function usersWithCounts(): array
+    public static function activeUsers(): array
     {
-        $activeAssignments = AssetAssignment::query()
-            ->with('item:id,item_code')
-            ->whereNull('returned_date')
-            ->get()
-            ->groupBy('user_id');
-
         return User::query()
-            ->orderBy('id')
+            ->where('is_active', true)
+            ->orderBy('name')
             ->get()
-            ->map(function (User $user) use ($activeAssignments) {
-                $assignments = $activeAssignments->get($user->id, collect());
-
-                return [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'email' => $user->email,
-                    'department' => $user->department,
-                    'role' => $user->role,
-                    'assigned_count' => $assignments->count(),
-                    'assigned_items' => $assignments->pluck('item.item_code')->filter()->values()->all(),
-                ];
-            })
+            ->map(fn (User $user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'department' => $user->department,
+                'role' => $user->role,
+            ])
             ->all();
     }
 

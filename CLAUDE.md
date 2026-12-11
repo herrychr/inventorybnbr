@@ -5,13 +5,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project state & hard constraints
 Selalu ikuti PRD.md dan SPEC.md serta tunggu approval sebelum pindah fase.
 
-`PRD.md` and `SPEC.md` are authoritative. Fase 4 is implemented and the **Final Sign-Off was
-recorded by the Project Owner in `PRD.md` on 2026-12-11**. All four PRD phases are closed.
+`PRD.md` and `SPEC.md` are authoritative. Fase 4 is signed off; **Fase 5 (Master Karyawan &
+Akses GA-only) is implemented and awaiting Final Sign-Off** in `PRD.md`.
 
-- **Phase gate:** Do not begin new product scope (Phase 5, payments, external integrations, etc.)
-  without a new explicit instruction from the Project Owner.
+- **Phase gate:** Do not start work beyond Fase 5 (new product scope, payments, external
+  integrations, etc.) until the Project Owner records the final sign-off in `PRD.md`.
 - Stack is **Laravel 13.x / PHP 8.3 / MySQL 8.0+**, Blade, Tailwind CSS v3, Alpine.js 3, Vite 5.
-  PHP must have `ext-zip` enabled for the `.xlsx` report export (`maatwebsite/excel` ^4.0).
+  PHP must have `ext-zip` enabled for `.xlsx` report export and employee import
+  (`maatwebsite/excel` ^4.0).
 - Local app database is MySQL (`DB_CONNECTION=mysql`, database `inventory_bnbr`). Tests run on
   SQLite `:memory:` via `phpunit.xml`; never point tests at the local MySQL database.
 - `SESSION_DRIVER` and `CACHE_STORE` remain `file`. Do not switch sessions to `database` unless
@@ -19,10 +20,11 @@ recorded by the Project Owner in `PRD.md` on 2026-12-11**. All four PRD phases a
 - The frontend is intentionally pinned to Vite 5 + Tailwind 3 even though the Laravel 13 skeleton
   defaults to Vite 8 + Tailwind 4. Do not migrate the frontend pipeline as part of unrelated work.
 - UI copy, labels, and validation text are in **Bahasa Indonesia**. Keep new UI text consistent.
-- Master data, item CRUD, lifecycle tracking (transactions/transfers/assignments/service), scan
-  logging, real QR/barcode encoders, DomPDF label PDFs, the `html5-qrcode` camera scanner,
-  straight-line depreciation, low-stock alerts, and report exports (Excel/PDF) are real and
-  persistent. There is no Phase 5 scope; the project awaits final sign-off.
+- Master data, employee directory + Excel/CSV import, item CRUD, lifecycle tracking
+  (transactions/transfers/assignments/service), scan logging, real QR/barcode encoders, DomPDF
+  label PDFs, the `html5-qrcode` camera scanner, straight-line depreciation, low-stock alerts,
+  and report exports (Excel/PDF) are real and persistent. Only Admin GA/IT has a login account;
+  employees live in `employees` and never log in. Fase 5 awaits final sign-off.
 
 ## Commands
 
@@ -76,15 +78,19 @@ before editing views.
 
 `routes/web.php` → controllers in `app/Http/Controllers/` → Blade views.
 
-- `AuthController` handles session login/logout (`GET/POST /login`, `POST /logout`).
+- `AuthController` handles session login/logout (`GET/POST /login`, `POST /logout`) and rejects
+  inactive accounts (`users.is_active = false`) after successful credential checks.
 - `DashboardController`, `ItemController`, `LabelController`, `MaintenanceController`,
   `TransactionController`, and `ScanController` serve the persistent pages from database data.
-- `LocationController`, `RoomController`, `CategoryController`, and `UserController` provide the
-  master-data CRUD pages. `ItemController` provides item CRUD.
+- `LocationController`, `RoomController`, `CategoryController`, `EmployeeController`, and
+  `UserController` provide the master-data CRUD pages. `EmployeeController` handles
+  `.xlsx`/`.xls`/`.csv` employee import through `App\Services\EmployeeImportService` and template
+  download; `UserController` manages Admin login accounts only.
 - `TransactionController` records item transfers (`POST /items/{item}/transfer`) and consumable
   stock movements (`POST /transactions`: IN/OUT/ADJUSTMENT) through
   `App\Services\InventoryTransactionService`. `AssignmentController` records assign/return
-  lifecycle events. `MaintenanceController` stores staff reports and lets admin update status.
+  lifecycle events against `employees`. `MaintenanceController` stores service reports and lets
+  admin update status.
 - `LabelController::print` renders real QR/Code128 PNGs through `App\Support\LabelCode` and returns
   a DomPDF PDF (thermal 50×30mm or A4 3×8 grid).
 - `ReportController` (`/reports`, `/reports/{assets|mutations|depreciation}`) builds datasets
@@ -95,6 +101,11 @@ before editing views.
 - `App\Services\ItemCodeGenerator` generates immutable `{CATEGORY_CODE}-{YEAR}-{SEQUENCE}` codes
   inside `DB::transaction` + `lockForUpdate()`. `item_code_sequences` stores the counter per
   category/year. Call it inside the item-creation transaction (see `ItemController::store`).
+- `App\Services\EmployeeImportService` reads employee files with PhpSpreadsheet directly
+  (`IOFactory`, read-only then style fallback), detects the heading row/aliases within the first
+  10 rows, upserts by lowercase email, and returns created/updated/failed counts. The controller
+  logs unrecoverable read errors via `Log::error`; do not reintroduce `Excel::import` for this
+  simple two-column file because it failed on valid Excel-saved workbooks.
 - `App\Services\DepreciationService` is the single source of truth for straight-line math
   (monthly, accumulated, book value, elapsed/remaining months, percent). `InventoryData`,
   the dashboard, item detail, and the depreciation report all call it. Never re-implement the
@@ -104,15 +115,20 @@ before editing views.
 
 ### Database / models
 
-- `app/Models/` contains `Location`, `Room`, `Category`, `User`, `Item` (SoftDeletes),
+- `app/Models/` contains `Location`, `Room`, `Category`, `User`, `Employee`, `Item` (SoftDeletes),
   `InventoryTransaction`, `AssetAssignment`, `AssetMaintenance`, `ItemCodeSequence`, and `ScanLog`.
-- Migrations mirror the PRD schema: `users` carries `department` + `role` enum; `items` carries
-  the depreciation columns and soft deletes. Foreign keys follow the PRD
-  (`cascadeOnDelete` / `nullOnDelete`).
+- Migrations mirror the PRD schema: `users` carries `department`, `role`, and `is_active`; `employees`
+  carries `name` + unique `email` and has no password/role; `items` carries the depreciation
+  columns and soft deletes. `asset_assignments.employee_id` references `employees` with
+  `restrictOnDelete`; foreign keys otherwise follow the PRD (`cascadeOnDelete` / `nullOnDelete`).
+- The Fase 5 migration backfills `employees` from existing `users` and rebuilds
+  `asset_assignments` around `employee_id` while preserving rows. Finance/Staff login rows are
+  retained with `is_active = false` for audit (`reported_by`, transaction `user_id`).
 - `scan_logs` and `item_code_sequences` are support tables, not PRD business tables.
   `scan_logs` stores item/user/time/IP/user-agent for each QR scan.
 - Seeders in `database/seeders/` replicate the original Fase 1 dataset. `DatabaseSeeder` calls them
-  in dependency order. Seeded demo password is `demo12345`.
+  in dependency order (`UserSeeder` → `EmployeeSeeder` → `ItemSeeder` → assignments). Seeded demo
+  password is `demo12345`; only the two Admin accounts are active.
 - Lifecycle writes stay transactional: `InventoryTransactionService` uses `DB::transaction` +
   `lockForUpdate()` for transfers and stock movements.
 
@@ -122,7 +138,9 @@ before editing views.
   and returns the **same plain array shapes** the Fase 1 Blade views consume (`category_code`,
   `room_name`, `book_value`, `is_low_stock`, `scan_url`, etc.). Keep those shapes stable to avoid
   touching the UI. It delegates depreciation to `DepreciationService` and exposes
-  `lowStockItems()` / `lowStockCount()` / `mutationReport()` for the Fase 4 alerts and reports.
+  `lowStockItems()` / `lowStockCount()` / `mutationReport()` for the alert and report read models.
+  It also exposes `employees()`, `employeesWithCounts()`, and `activeUsers()`; assignments return
+  `employee_name`/`employee_email` (not `user_name`/`department`).
 - `app/Support/ReportData.php` is the report read-model. Each dataset exposes `key`, `title`,
   `filename`, `period_label`, `filter_summary`, `columns` (`label/key/format/align/width`),
   `rows`, `totals_row`, `summary`, and `export_rows`; both the HTML table and the exporters
@@ -144,22 +162,24 @@ before editing views.
 
 ### Auth & RBAC
 
-- `RoleMiddleware` (`role:admin`, `role:admin,staff`, …) is registered in `bootstrap/app.php`.
-  Routes enforce: master data, item create/edit/delete, transfers, assignments/returns, stock
-  transactions, maintenance updates, labels + label PDF → `admin`; maintenance reporting →
-  `admin,staff`; scan page → `admin,staff`; reports and their Excel/PDF exports →
-  `admin,finance`; read-only pages (including transaction history) → all authenticated roles.
-- `layouts/app.blade.php` injects `window.__authUser`; the Alpine `demo` store in
-  `resources/js/app.js` initializes its role/permission matrix from that server value. The store is
-  UI-only; the server middleware is the security boundary. Do not add a client-side role switcher.
-  The `reports` permission is granted to `admin` and `finance` only; the topbar bell and sidebar
-  badge surface the low-stock count and link to `/items?type=consumable&low_stock=1`.
+- `RoleMiddleware` (`role:admin`, …) is registered in `bootstrap/app.php`. All operational routes
+  (master data, employees, item writes, transfers, assignments/returns, stock transactions,
+  maintenance reporting/updates, labels + label PDF, scan, reports + exports) require `admin`.
+  Read-only pages (dashboard, item list/detail, transaction history, maintenance history) are
+  available to any authenticated account, but only active Admin accounts can log in.
+- `User::isActive()` is enforced by `AuthController` after `Auth::attempt`; inactive accounts are
+  logged out and receive the message "Akun ini tidak aktif. Hubungi Admin GA/IT." Karyawan are
+  stored in `employees` and have no credentials or role.
+- Alpine `demo` store only defines the `admin` role; it is UI-only and the server middleware remains
+  the security boundary. The topbar bell and sidebar badge still surface the low-stock count and
+  link to `/items?type=consumable&low_stock=1`.
 
 ### Frontend / Alpine
 
 `resources/js/app.js` defines everything Alpine-related inside `alpine:init`:
 
-- Store `demo`: authenticated role + permission matrix used by `x-show="$store.demo.can('...')"`.
+- Store `demo`: authenticated Admin role + permission matrix used by
+  `x-show="$store.demo.can('...')"`. Only the `admin` role exists in the matrix.
 - Store `toast`: global notifications, used by inline Alpine calls and server flash messages
   (`status` / `error`).
 - Components: `itemForm`, `scanPage`, `labelPicker`.
@@ -189,7 +209,9 @@ reuse that helper.
   `items/`, `master/`, `labels/` (including `labels/pdf.blade.php`), `scan/`, `maintenances/`, and
   `transactions/`. `items/_form.blade.php` is shared by create/edit. Fase 4 pages live in
   `reports/`: `index.blade.php` (summary hub), `show.blade.php` (one generic filtered table for all
-  three reports), and `pdf.blade.php` (DomPDF, A4 landscape).
+  three reports), and `pdf.blade.php` (DomPDF, A4 landscape). Fase 5 adds
+  `master/employees.blade.php` (employee directory, import/template, per-row modals) and changes
+  `master/users.blade.php` to Admin login accounts only.
 - Master-data modals use real forms: create modal + one edit modal per row (unique modal names) +
   per-row delete forms. `<x-modal>` accepts `:auto-open` so a failed update reopens the right modal.
 - Tailwind custom colors `navy` and `brand` plus the Plus Jakarta Sans font are declared in
@@ -201,22 +223,25 @@ reuse that helper.
 
 ### Tests
 
-`tests/Feature/` covers auth, role access, master-data CRUD, item CRUD + code generation,
-lifecycle tracking (transfers, stock, assignments, service, scan logs), label PDF generation,
-report pages + Excel/PDF exports + low-stock alerts, and all pages.
-`tests/Unit/DepreciationServiceTest.php` covers the straight-line formula and edge cases.
+`tests/Feature/` covers auth (including inactive-account rejection), role access, master-data
+CRUD, employee CRUD + `.xlsx`/`.xls`/`.csv` import + assignment data migration, item CRUD +
+code generation, lifecycle tracking (transfers, stock, assignments, service, scan logs), label PDF
+generation, report pages + Excel/PDF exports + low-stock alerts, and all pages. `tests/Unit/DepreciationServiceTest.php` covers the straight-line
+formula and edge cases.
 Tests use `RefreshDatabase` + `DatabaseSeeder` on SQLite `:memory:`. When adding a page,
 route, policy, or CRUD action, add coverage there. Feature tests inherit the local `.env`, so
 `APP_KEY` must be set and `ext-zip` must be enabled for the xlsx tests.
 
 ## Current phase boundaries
 
-Implemented (Fase 4): `DepreciationService` as the single straight-line calculator, low-stock
-alerts (dashboard banner, topbar bell, navigation badge, `low_stock` item filter), and the
-`ReportController` reports (assets, room mutations, depreciation) with filtered `.xlsx` and PDF
-exports. Fase 3 features remain: atomic transfers + stock transactions, assignments/returns,
-maintenance reporting/updates, server-side scan logging, transaction history, real QR/Code128
-encoders, DomPDF label PDFs, and the `html5-qrcode` camera scanner.
+Implemented (Fase 5): the separate `employees` directory (name + email, no login), employee CRUD +
+`.xlsx`/`.xls`/`.csv` import (PhpSpreadsheet direct, header detection, email upsert) with
+downloadable template, assignments pointing to `employee_id`, and Admin-only access (Finance/Staff
+accounts retained but `is_active = false`).
+Fase 4 remains: `DepreciationService`, low-stock alerts, and the filtered report exports.
+Fase 3 remains: atomic transfers + stock transactions, assignments/returns, service tracking,
+scan logging, transaction history, real QR/Code128 encoders, DomPDF label PDFs, and the
+`html5-qrcode` camera scanner.
 
-Final Sign-Off `[x]` was recorded in `PRD.md` on 2026-12-11. All four phases are complete; do not
-start new scope without a new explicit instruction from the Project Owner.
+Final Sign-Off for Fase 5 is still `[ ]` in `PRD.md`. Stop after Fase 5 work and wait for the
+Project Owner before starting new scope.

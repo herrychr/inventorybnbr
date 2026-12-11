@@ -1,8 +1,8 @@
 # Panduan Pengguna Inventori BNBR
 
 **Aplikasi:** Inventori BNBR — Sistem Manajemen Inventori & Aset Perusahaan
-**Versi dokumen:** 1.0 (Fase 1–4, Final Sign-Off 11 Desember 2026)
-**Diperuntukkan bagi:** Admin GA/IT, Finance, dan Staff
+**Versi dokumen:** 1.1 (Fase 1–5; Fase 5 menunggu Final Sign-Off)
+**Diperuntukkan bagi:** Admin GA/IT
 
 ---
 
@@ -13,7 +13,7 @@
 3. [Urutan Setup Master Data](#3-urutan-setup-master-data)
 4. [Panduan Operasional Harian](#4-panduan-operasional-harian)
    - [4.1 Dashboard dan Alert Stok](#41-dashboard-dan-alert-stok)
-   - [4.2 Manajemen Barang dan Aset](#42-manajemen-barang-dan-aset)
+   - [4.2 Manajemen Karyawan dan Barang](#42-manajemen-karyawan-dan-barang)
    - [4.3 Transaksi Stok (Masuk, Keluar, Opname)](#43-transaksi-stok-masuk-keluar-opname)
    - [4.4 Mutasi / Pindah Ruangan](#44-mutasi--pindah-ruangan)
    - [4.5 Penugasan Aset ke Karyawan](#45-penugasan-aset-ke-karyawan)
@@ -35,7 +35,8 @@ Inventori BNBR adalah aplikasi web untuk mencatat, melacak, dan melaporkan selur
 
 Fitur utama yang tersedia saat ini:
 
-- **Master data:** Lokasi, Ruangan, Kategori, dan Pengguna.
+- **Master data:** Lokasi, Ruangan, Kategori, **Karyawan** (pemegang aset), dan **Akun Admin**.
+- **Import karyawan:** tambah/ubah data karyawan massal dari file Excel (`.xlsx`) atau CSV.
 - **Manajemen barang:** Aset tetap (per unit) dan Consumable/barang habis pakai (per jumlah stok).
 - **Tracking lifecycle:** transaksi stok, mutasi ruangan, serah terima aset ke karyawan, dan riwayat service.
 - **Label QR/Barcode:** preview dan cetak PDF (stiker thermal 50×30 mm atau A4 grid 3×8).
@@ -65,8 +66,9 @@ Panduan ini ditulis untuk pengguna operasional. Istilah teknis hanya dipakai bil
 4. Centang **Ingat saya di perangkat ini** bila ingin tetap masuk pada perangkat tersebut.
 5. Klik **Masuk ke Dashboard**.
 
-Di halaman login tersedia tiga tombol akun demo: **Admin**, **Finance**, dan **Staff**. Mengklik
-salah satunya akan mengisi email demo secara otomatis. Password akun demo adalah `demo12345`.
+Di halaman login tersedia tombol **Admin** untuk mengisi email akun demo secara otomatis.
+Password akun demo adalah `demo12345`. Hanya akun **Admin GA/IT** yang dapat login; karyawan
+tidak memiliki akun.
 
 > **Penting:** Akun demo hanya untuk lingkungan lokal/demo. Ganti password sebelum aplikasi
 > digunakan di produksi.
@@ -74,40 +76,39 @@ salah satunya akan mengisi email demo secara otomatis. Password akun demo adalah
 ### 2.2 Lupa password
 
 Fitur reset password mandiri **belum tersedia**. Tombol **Lupa password?** hanya menampilkan pesan
-untuk menghubungi Admin GA/IT. Admin dapat mengubah password pengguna melalui menu **Data Master →
-Pengguna → Edit**.
+untuk menghubungi Admin GA/IT. Admin dapat mengubah password akun melalui menu **Data Master →
+Akun Admin → Edit**.
 
 ### 2.3 Keluar dari aplikasi
 
 Klik nama akun di kanan atas, lalu pilih **Keluar dari sistem** (desktop). Pada mobile, buka menu
 **Menu → Keluar**. Anda akan kembali ke halaman login.
 
-### 2.4 Perbedaan hak akses (Role)
+### 2.4 Hak akses Admin GA/IT
 
-| Kemampuan | Admin GA/IT | Finance | Staff |
-|---|:---:|:---:|:---:|
-| Melihat Dashboard | ✅ | ✅ | ✅ |
-| Melihat daftar & detail barang | ✅ | ✅ | ✅ |
-| Menambah / mengubah / menghapus barang | ✅ | ❌ | ❌ |
-| Mencatat transaksi stok | ✅ | ❌ | ❌ |
-| Mutasi / pindah ruangan | ✅ | ❌ | ❌ |
-| Serah terima & pengembalian aset | ✅ | ❌ | ❌ |
-| Melaporkan kerusakan / service | ✅ | ❌ | ✅ |
-| Mengubah status & biaya service | ✅ | ❌ | ❌ |
-| Melihat riwayat transaksi & service | ✅ | ✅ | ✅ |
-| Cetak label QR/Barcode | ✅ | ❌ | ❌ |
-| Scan QR | ✅ | ❌ | ✅ |
-| Master data (Lokasi, Ruangan, Kategori, Pengguna) | ✅ | ❌ | ❌ |
-| Laporan & export Excel/PDF | ✅ | ✅ | ❌ |
+Aplikasi ini hanya memiliki **satu jenis akun login: Admin GA/IT**. Semua menu operasional
+tersedia untuk akun tersebut.
+
+| Kemampuan | Admin GA/IT | Karyawan |
+|---|:---:|:---:|
+| Login ke aplikasi | ✅ | ❌ |
+| Melihat Dashboard, daftar & detail barang | ✅ | ❌ |
+| Menambah / mengubah / menghapus barang | ✅ | ❌ |
+| Mencatat transaksi stok & mutasi ruangan | ✅ | ❌ |
+| Serah terima & pengembalian aset | ✅ | ❌ |
+| Melaporkan dan mengelola service | ✅ | ❌ |
+| Cetak label QR/Barcode & scan QR | ✅ | ❌ |
+| Master data (Lokasi, Ruangan, Kategori, Karyawan, Akun Admin) | ✅ | ❌ |
+| Laporan & export Excel/PDF | ✅ | ❌ |
+| Dicatat sebagai pemegang aset | ✅ (employee record) | ✅ |
 
 Catatan:
 
-- **Finance** memiliki akses baca penuh untuk kebutuhan audit dan laporan, tetapi tidak dapat
-  mengubah data.
-- **Staff** dapat melihat barang, melakukan scan QR, dan mengajukan laporan kerusakan. Staff tidak
-  dapat mengubah status service atau memindahkan barang.
-- Menu yang tidak menjadi hak akses Anda akan **disembunyikan** secara otomatis. Bila tombol tidak
-  terlihat, berarti role Anda memang tidak memiliki izin untuk aksi tersebut.
+- **Karyawan** hanyalah data master (nama + email) untuk keperluan pemegang aset. Karyawan tidak
+  punya password, role, atau akses login.
+- Akun lama Finance/Staff sudah dinonaktifkan dan tidak dapat login. Bila perlu menambah admin
+  baru, gunakan **Data Master → Akun Admin**.
+- Menu dan tombol yang tidak tersedia berarti bukan bagian dari akses Admin.
 
 ### 2.5 Navigasi aplikasi
 
@@ -115,7 +116,7 @@ Catatan:
 
 - **Utama:** Dashboard, Barang, Transaksi, Cetak Label, Scan QR.
 - **Laporan:** Ringkasan Laporan, Laporan Aset, Mutasi Ruangan, Penyusutan.
-- **Data Master:** Lokasi, Ruangan, Kategori, Pengguna.
+- **Data Master:** Lokasi, Ruangan, Kategori, **Karyawan**, **Akun Admin**.
 - **Pemeliharaan:** Service.
 
 **Mobile:** gunakan bottom bar **Dashboard · Barang · Scan · Label · Menu**. Tombol **Scan** di
@@ -175,31 +176,56 @@ Kode kategori menjadi awalan kode barang. Contoh: kategori `LPT` menghasilkan ko
 Kategori yang sudah dipakai barang sebaiknya tidak dihapus. Bila dihapus, barang terkait menjadi
 "Tanpa Kategori".
 
-### 3.4 Langkah 4 — Tambah Pengguna
+### 3.4 Langkah 4 — Tambah Karyawan
 
-1. Buka **Data Master → Pengguna**.
-2. Klik **Tambah Pengguna**.
-3. Isi:
-   - **Nama Lengkap** (wajib).
-   - **Departemen** (opsional, contoh: `Finance`, `IT`, `GA`).
-   - **Email** (wajib, unik).
-   - **Role** — pilih **Admin GA / IT**, **Finance**, atau **Staff**.
-   - **Password** (wajib untuk pengguna baru, minimal 8 karakter).
-4. Klik **Simpan Pengguna**.
+Karyawan adalah data pemegang aset (nama + email) dan **tidak memiliki akun login**.
 
-Gunakan tab **Semua / Admin / Finance / Staff** untuk memfilter daftar.
+**Tambah satu per satu:**
+
+1. Buka **Data Master → Karyawan**.
+2. Klik **Tambah Karyawan**.
+3. Isi **Nama Lengkap** dan **Email** (wajib, unik).
+4. Klik **Simpan Karyawan**.
+
+**Import massal dari Excel/CSV:**
+
+1. Buka **Data Master → Karyawan**.
+2. Klik **Unduh Template** untuk mendapatkan contoh file `.xlsx`.
+3. Siapkan file dengan heading `nama` dan `email`, lalu baris berikutnya berisi data karyawan.
+   Heading boleh berada di baris pertama atau setelah baris judul laporan.
+4. **Tutup file di Excel**, lalu klik **Import Karyawan**, pilih file `.xlsx`, `.xls`, atau `.csv`,
+   lalu **Import Sekarang**.
+5. Setelah selesai, akan tampil ringkasan jumlah **ditambahkan / diperbarui / gagal**.
+
+Ketentuan import:
+
+- Email harus valid dan unik. Bila email sudah ada, **nama karyawan akan diperbarui**.
+- Baris tanpa nama/email atau email tidak valid akan dilewati dan dilaporkan.
+- Maksimal 5.000 baris dan ukuran file 5 MB.
+- File harus dapat dibuka normal di Excel dan tidak diproteksi password.
+- Karyawan yang masih memiliki riwayat assignment aset tidak dapat dihapus.
+
+### 3.5 Langkah 5 — Tambah Akun Admin (opsional)
+
+Akun ini hanya untuk petugas GA/IT yang perlu login. Aplikasi secara default sudah memiliki
+akun admin demo.
+
+1. Buka **Data Master → Akun Admin**.
+2. Klik **Tambah Akun**.
+3. Isi **Nama Lengkap**, **Departemen** (opsional), **Email**, dan **Password** (minimal 8
+   karakter). Role otomatis **Admin GA/IT**.
+4. Klik **Simpan Akun**.
 
 Ketentuan keamanan:
 
-- Admin tidak dapat menurunkan role akun yang sedang ia gunakan sendiri.
-- Admin tidak dapat menghapus akun sendiri.
-- Pengguna yang masih **memegang aset aktif** tidak dapat dihapus. Catat pengembalian aset terlebih
-  dahulu.
+- Admin tidak dapat menghapus akun yang sedang digunakan.
+- Minimal satu akun admin aktif harus tetap ada.
+- Fitur reset password mandiri belum tersedia; ubah password lewat **Edit** pada akun.
 
-### 3.5 Langkah 5 — Tambah Barang
+### 3.6 Langkah 6 — Tambah Barang
 
 Barang baru memerlukan minimal satu kategori. Ruangan bersifat opsional (barang bisa berstatus
-"Belum ditempatkan"). Detail langkah ada di [bagian 4.2](#42-manajemen-barang-dan-aset).
+"Belum ditempatkan"). Detail langkah ada di [bagian 4.2](#42-manajemen-karyawan-dan-barang).
 
 ---
 
@@ -220,7 +246,7 @@ Dashboard adalah ringkasan operasional yang tampil setelah login.
 
 - **Nilai buku aset** — total nilai buku aset saat ini.
 - **Aset dipegang** — jumlah aset yang sedang di-assign ke karyawan.
-- Tombol **Laporan penyusutan** (Admin/Finance) menuju laporan penyusutan.
+- Tombol **Laporan penyusutan** (Admin) menuju laporan penyusutan.
 
 **Panel lain:**
 
@@ -243,9 +269,23 @@ sama muncul di lonceng topbar dan badge angka pada menu **Barang**.
 - **Tambah Barang** (Admin) — membuka form tambah barang.
 - **Cetak Label** (Admin) — membuka halaman cetak label.
 
-### 4.2 Manajemen Barang dan Aset
+### 4.2 Manajemen Karyawan dan Barang
 
-#### 4.2.1 Melihat dan mencari barang
+#### 4.2.1 Mengelola dan mengimpor karyawan
+
+1. Buka **Data Master → Karyawan**.
+2. Gunakan **Pencarian** untuk mencari nama/email, lalu **Terapkan** atau **Reset**.
+3. Aksi per baris:
+   - **Pensil** — edit nama/email.
+   - **Tempat sampah** — hapus karyawan (hanya bila belum memiliki riwayat assignment).
+4. Gunakan **Tambah Karyawan** untuk input satu per satu.
+5. Gunakan **Unduh Template**, lalu **Import Karyawan** untuk input massal `.xlsx`/`.csv`.
+   Email yang sudah ada akan memperbarui nama karyawan (upsert).
+
+Kolom **Aset Dipegang** menampilkan kode aset yang sedang dipegang karyawan tersebut. Karyawan
+tidak memiliki akun login; akun aplikasi dikelola di **Akun Admin**.
+
+#### 4.2.2 Melihat dan mencari barang
 
 1. Buka menu **Barang**.
 2. Gunakan filter:
@@ -268,7 +308,7 @@ Aksi per baris (ikon):
 
 Batch print: centang beberapa barang di desktop, lalu klik **Cetak Label** pada bar bilah bawah.
 
-#### 4.2.2 Menambah Aset Tetap
+#### 4.2.3 Menambah Aset Tetap
 
 1. Klik **Barang → Tambah Barang** (atau **Dashboard → Tambah Barang**).
 2. Pada **Tipe Barang**, pilih **Asset**.
@@ -295,7 +335,7 @@ Batch print: centang beberapa barang di desktop, lalu klik **Cetak Label** pada 
 Setelah disimpan, kode barang bersifat **permanen** agar stiker fisik tetap sinkron. Kode tidak
 dapat diubah pada mode edit.
 
-#### 4.2.3 Menambah Barang Habis Pakai (Consumable)
+#### 4.2.4 Menambah Barang Habis Pakai (Consumable)
 
 1. Klik **Barang → Tambah Barang**.
 2. Pilih **Tipe Barang: Consumable**.
@@ -310,14 +350,14 @@ dapat diubah pada mode edit.
 
 Consumable tidak memiliki penyusutan. Peringatan stok muncul ketika **stok ≤ stok minimum**.
 
-#### 4.2.4 Mengubah dan menghapus barang
+#### 4.2.5 Mengubah dan menghapus barang
 
 - **Edit:** buka detail barang → **Edit** (atau ikon pensil di daftar). Ubah data yang perlu, lalu
   klik **Simpan Perubahan**. Kode barang tetap.
 - **Hapus:** hanya Admin, tersedia di halaman edit. Barang dihapus secara *soft delete* sehingga
   tidak tampil lagi di daftar. Riwayat transaksi/assignment lama tetap tersimpan di database.
 
-#### 4.2.5 Halaman detail barang
+#### 4.2.6 Halaman detail barang
 
 Buka barang dengan mengklik nama/kode di daftar. Halaman detail memiliki tab:
 
@@ -410,7 +450,8 @@ Pesan **"Ruangan tujuan harus berbeda dari ruangan saat ini"** muncul bila memil
 2. Klik **Serahkan Aset**.
 3. Isi modal **Serahkan Aset**:
    - **Barang** — otomatis.
-   - **Karyawan** — pilih dari daftar pengguna (nama · departemen).
+   - **Karyawan** — pilih dari daftar karyawan (nama · email). Bila belum ada, tambahkan atau
+     import dulu di **Data Master → Karyawan**.
    - **Tanggal Serah** — wajib.
    - **Kondisi Saat Serah** — Baik, Rusak Ringan, atau Rusak Berat.
    - **Catatan** — keperluan, durasi, atau informasi lain.
@@ -450,7 +491,7 @@ Status**. Assignment aktif berstatus **Aktif**; yang sudah dikembalikan berstatu
 
 #### 4.6.1 Melaporkan kerusakan
 
-Admin dan Staff dapat melapor. Finance hanya melihat.
+Admin GA/IT melaporkan dan mengelola service.
 
 1. Buka **Pemeliharaan → Service**, lalu klik **Lapor Service**.
    Atau buka detail asset → **Lapor Service**.
@@ -515,7 +556,7 @@ Catatan:
 
 ### 4.8 Scan QR Barang
 
-Hanya **Admin** dan **Staff** yang dapat membuka halaman scan.
+Hanya **Admin GA/IT** yang dapat membuka halaman scan.
 
 1. Buka **Scan QR** (sidebar atau tombol **Scan** di bottom bar mobile).
 2. Klik **Aktifkan Kamera**, lalu izinkan akses kamera pada dialog browser.
@@ -534,7 +575,7 @@ Catatan:
 
 ### 4.9 Laporan dan Export Excel/PDF
 
-Menu **Laporan** hanya tersedia untuk **Admin** dan **Finance**. Halaman **Ringkasan Laporan**
+Menu **Laporan** hanya tersedia untuk **Admin GA/IT**. Halaman **Ringkasan Laporan**
 menampilkan kartu Total Aset, Nilai Buku Aset, Penyusutan per Bulan, dan Stok Menipis, serta
 peringatan restock.
 
@@ -579,7 +620,7 @@ Catatan:
 
 - Laporan **Penyusutan** hanya memuat asset dengan metode **Straight Line** dan umur ekonomis > 0.
 - Consumable tidak memiliki nilai buku; kolom nilai buku pada Laporan Aset akan tampil `-`.
-- Bila muncul halaman 403/Forbidden, akun Anda bukan Admin/Finance.
+- Bila muncul halaman 403/Forbidden, pastikan akun Anda adalah Admin GA/IT.
 
 ### 4.10 Penyusutan Aset
 
@@ -615,21 +656,21 @@ Angka penyusutan tampil di:
 
 Contoh: perusahaan membeli laptop baru untuk karyawan.
 
-1. **Setup (sekali saja):** pastikan **Lokasi**, **Ruangan**, **Kategori LPT**, dan **Pengguna**
-   sudah ada.
+1. **Setup (sekali saja):** pastikan **Lokasi**, **Ruangan**, **Kategori LPT**, dan **Karyawan**
+   sudah ada (tambahkan manual atau import). Akun Admin sudah tersedia.
 2. **Tambah barang:** **Barang → Tambah Barang → Asset**, isi nama, kategori LPT, ruangan IT, tanggal
    pembelian, harga, umur 48 bulan, nilai residu. Simpan. Kode otomatis, misal `LPT-2026-0007`.
 3. **Cetak label:** buka detail barang → **Cetak Ulang** → pilih QR/Thermal → **Generate PDF** →
    tempel stiker ke fisik laptop.
 4. **Serah terima:** detail barang → **Serahkan Aset** → pilih karyawan → isi tanggal dan kondisi →
    **Simpan Assignment**.
-5. **Kerusakan:** Staff membuka detail barang → **Lapor Service** → jelaskan keluhan → simpan.
+5. **Kerusakan:** Admin membuka detail barang → **Lapor Service** → jelaskan keluhan → simpan.
    Kondisi berubah menjadi Rusak Ringan.
 6. **Perbaikan:** Admin membuka **Service** → **Update Status** → isi tindakan, vendor, biaya →
    status **Selesai**. Kondisi kembali Baik.
 7. **Pindah ruangan:** detail barang → **Pindah Ruangan** → pilih ruangan baru → simpan.
 8. **Pengembalian:** detail barang → **Kembalikan Aset** → isi tanggal dan kondisi → simpan.
-9. **Laporan:** Finance membuka **Laporan → Penyusutan** → **Excel** untuk arsip bulanan.
+9. **Laporan:** Admin membuka **Laporan → Penyusutan** → **Excel** untuk arsip bulanan.
 
 Untuk barang habis pakai (ATK), alurnya:
 
@@ -652,8 +693,13 @@ Untuk barang habis pakai (ATK), alurnya:
 - Reset password mandiri belum tersedia; hubungi Admin GA/IT.
 
 **Menu yang saya butuhkan tidak terlihat.**
-- Menu dan tombol mengikuti role. Lihat tabel hak akses di [bagian 2.4](#24-perbedaan-hak-akses-role).
-- Finance tidak dapat scan/cetak label/master data; Staff tidak dapat mengedit barang.
+- Pastikan Anda login dengan akun Admin GA/IT. Lihat tabel hak akses di
+  [bagian 2.4](#24-hak-akses-admin-gait).
+- Karyawan tidak memiliki menu karena tidak memiliki akun login.
+
+**Akun lama Finance/Staff tidak bisa login.**
+- Sejak Fase 5, hanya Admin GA/IT yang aktif. Akun non-admin dinonaktifkan. Gunakan akun Admin
+  atau minta Admin menambah akun baru di **Akun Admin**.
 
 **Sesi berakhir sendiri.**
 - Login ulang. Centang **Ingat saya di perangkat ini** bila perlu.
@@ -687,6 +733,15 @@ Untuk barang habis pakai (ATK), alurnya:
 - Pastikan barang bertipe **Asset**, metode **Straight Line**, umur ekonomis > 0, dan tanggal
   pembelian sudah diisi.
 
+**Import karyawan gagal atau sebagian baris dilewati.**
+- Pastikan heading `nama` dan `email` ada (boleh setelah baris judul).
+- **Tutup file di Excel sebelum upload** agar file tidak terkunci.
+- Pastikan file `.xlsx`/`.xls`/`.csv` valid, tidak diproteksi password, dan tidak di-rename dari
+  format lain.
+- Email harus valid dan tidak kosong; maksimal 5.000 baris/5 MB.
+- Baris invalid akan ditampilkan di daftar error dan tidak membatalkan baris valid lainnya.
+- Email yang sudah ada akan memperbarui nama karyawan (upsert).
+
 ### 6.3 Mutasi, assignment, dan service
 
 **Tidak bisa memilih ruangan tujuan.**
@@ -699,15 +754,20 @@ Untuk barang habis pakai (ATK), alurnya:
 - Tanggal pengembalian tidak boleh sebelum tanggal serah terima.
 
 **Laporan service tidak bisa dibuat.**
-- Pastikan barang bertipe **Asset**. Finance tidak memiliki izin melapor; gunakan akun Admin/Staff.
+- Pastikan barang bertipe **Asset** dan Anda login sebagai Admin GA/IT. Karyawan tidak dapat
+  membuat laporan service.
 
 **Kondisi barang berubah setelah lapor service.**
 - Ini perilaku normal: laporan pada barang kondisi **Baik** otomatis mengubahnya menjadi
   **Rusak Ringan**. Setelah service **Selesai**, kondisi kembali **Baik**.
 
-**Tidak bisa menghapus pengguna.**
-- Pengguna yang masih memegang aset aktif tidak dapat dihapus. Kembalikan aset terlebih dahulu.
-- Admin juga tidak dapat menghapus akun yang sedang digunakan.
+**Tidak bisa menghapus karyawan.**
+- Karyawan yang masih memiliki riwayat assignment aset tidak dapat dihapus agar jejak aset tetap
+  utuh. Hapus hanya karyawan yang belum pernah di-assign.
+
+**Tidak bisa menghapus akun admin.**
+- Admin tidak dapat menghapus akun yang sedang digunakan, dan minimal satu akun admin aktif harus
+  tetap ada.
 
 ### 6.4 Label, scan, dan laporan
 
@@ -727,7 +787,7 @@ Untuk barang habis pakai (ATK), alurnya:
   dengan nama/kode.
 
 **Tombol Excel/PDF tidak ada atau 403.**
-- Laporan hanya untuk **Admin** dan **Finance**.
+- Laporan hanya untuk **Admin GA/IT**.
 
 **File Excel/PDF tidak dapat dibuka.**
 - Unduh ulang. Untuk masalah server, hubungi IT (export Excel membutuhkan ekstensi PHP `zip`).
@@ -776,14 +836,19 @@ Untuk barang habis pakai (ATK), alurnya:
 
 ### 7.3 Akun demo bawaan
 
-| Role | Email | Password |
-|---|---|---|
-| Admin GA / IT | `admin@inventori.test` | `demo12345` |
-| Finance | `siti.finance@inventori.test` | `demo12345` |
-| Staff | `budi.it@inventori.test` | `demo12345` |
+Semua akun seed memakai password `demo12345`. Hanya akun Admin yang aktif.
 
-Akun demo lain dari seeder: `dewi.it@inventori.test` (Admin), `rina.marketing@inventori.test`
-(Staff), dan `andi.ops@inventori.test` (Staff) — semuanya memakai password `demo12345`.
+| Akun | Email | Status login |
+|---|---|---|
+| Admin GA / IT | `admin@inventori.test` | ✅ Aktif |
+| Dewi Lestari (Admin) | `dewi.it@inventori.test` | ✅ Aktif |
+| Siti Rahmawati (Finance historis) | `siti.finance@inventori.test` | ❌ Nonaktif |
+| Budi Santoso (Staff historis) | `budi.it@inventori.test` | ❌ Nonaktif |
+| Rina Wulandari (Staff historis) | `rina.marketing@inventori.test` | ❌ Nonaktif |
+| Andi Pratama (Staff historis) | `andi.ops@inventori.test` | ❌ Nonaktif |
+
+`EmployeeSeeder` juga membuat enam data karyawan dengan nama/email yang sama. Karyawan tidak
+memiliki password, role, atau akses login.
 
 ### 7.4 Bantuan
 

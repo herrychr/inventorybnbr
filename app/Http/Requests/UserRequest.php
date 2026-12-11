@@ -27,7 +27,6 @@ class UserRequest extends FormRequest
                 Rule::unique('users', 'email')->ignore($userId),
             ],
             'department' => ['nullable', 'string', 'max:100'],
-            'role' => ['required', Rule::in(User::ROLES)],
             'password' => [$userId ? 'nullable' : 'required', 'string', 'min:8'],
         ];
     }
@@ -39,8 +38,6 @@ class UserRequest extends FormRequest
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah terdaftar.',
-            'role.required' => 'Role wajib dipilih.',
-            'role.in' => 'Role tidak valid.',
             'password.required' => 'Password wajib diisi untuk pengguna baru.',
             'password.min' => 'Password minimal 8 karakter.',
         ];

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AssetAssignment;
 use App\Models\AssetMaintenance;
+use App\Models\Employee;
 use App\Models\InventoryTransaction;
 use App\Models\Item;
 use App\Models\Room;
@@ -162,10 +163,12 @@ class LifecycleTrackingTest extends TestCase
     public function test_assignment_and_return_lifecycle(): void
     {
         $item = $this->item('MEB-2022-0001');
+        $employee = Employee::where('email', 'budi.it@inventori.test')->firstOrFail();
+        $otherEmployee = Employee::where('email', 'siti.finance@inventori.test')->firstOrFail();
 
         $this->actingAs($this->admin)
             ->post(route('assignments.store', $item->id), [
-                'assign_user_id' => $this->staff->id,
+                'assign_employee_id' => $employee->id,
                 'assign_date' => '2026-12-01',
                 'assign_condition' => 'baik',
                 'assign_notes' => 'Untuk workstation baru.',
@@ -174,15 +177,15 @@ class LifecycleTrackingTest extends TestCase
 
         $assignment = AssetAssignment::where('item_id', $item->id)->whereNull('returned_date')->firstOrFail();
 
-        $this->assertSame($this->staff->id, $assignment->user_id);
+        $this->assertSame($employee->id, $assignment->employee_id);
 
         $this->actingAs($this->admin)
             ->post(route('assignments.store', $item->id), [
-                'assign_user_id' => $this->finance->id,
+                'assign_employee_id' => $otherEmployee->id,
                 'assign_date' => '2026-12-02',
                 'assign_condition' => 'baik',
             ])
-            ->assertSessionHasErrors('assign_user_id');
+            ->assertSessionHasErrors('assign_employee_id');
 
         $this->actingAs($this->admin)
             ->patch(route('assignments.return', $assignment->id), [
@@ -223,11 +226,11 @@ class LifecycleTrackingTest extends TestCase
         $this->assertNull($assignment->fresh()->returned_date);
     }
 
-    public function test_staff_can_report_service_and_admin_can_complete_it(): void
+    public function test_admin_can_report_service_and_complete_it(): void
     {
         $item = $this->item('MEB-2022-0001');
 
-        $this->actingAs($this->staff)
+        $this->actingAs($this->admin)
             ->post(route('maintenances.store'), [
                 'maintenance_item_id' => $item->id,
                 'service_date' => '2026-12-01',
@@ -243,7 +246,7 @@ class LifecycleTrackingTest extends TestCase
             ->where('issue_description', 'Permukaan meja retak.')
             ->firstOrFail();
 
-        $this->assertSame($this->staff->id, $maintenance->reported_by);
+        $this->assertSame($this->admin->id, $maintenance->reported_by);
         $this->assertSame('pending', $maintenance->status);
         $this->assertSame('rusak_ringan', $item->fresh()->item_condition);
 
@@ -283,7 +286,7 @@ class LifecycleTrackingTest extends TestCase
             ->assertSessionHasErrors('update_completion_date');
     }
 
-    public function test_finance_cannot_report_service(): void
+    public function test_non_admin_cannot_report_service(): void
     {
         $item = $this->item('MEB-2022-0001');
 
@@ -313,7 +316,7 @@ class LifecycleTrackingTest extends TestCase
 
             $this->actingAs($user)
                 ->post(route('assignments.store', $item->id), [
-                    'assign_user_id' => $this->staff->id,
+                    'assign_employee_id' => Employee::firstOrFail()->id,
                     'assign_date' => '2026-12-11',
                     'assign_condition' => 'baik',
                 ])
@@ -334,22 +337,20 @@ class LifecycleTrackingTest extends TestCase
     {
         $item = $this->item('LPT-2024-0001');
 
-        $this->actingAs($this->staff)
+        $this->actingAs($this->admin)
             ->get(route('items.scan', ['item_code' => $item->item_code]))
             ->assertRedirect(route('items.show', ['item_code' => $item->item_code]));
 
         $this->assertDatabaseHas('scan_logs', [
             'item_id' => $item->id,
-            'user_id' => $this->staff->id,
+            'user_id' => $this->admin->id,
         ]);
 
         $this->assertSame(1, ScanLog::where('item_id', $item->id)->count());
     }
 
-    public function test_transactions_page_is_readable_by_every_role(): void
+    public function test_transactions_page_is_readable_by_admin(): void
     {
-        foreach ([$this->admin, $this->finance, $this->staff] as $user) {
-            $this->actingAs($user)->get('/transactions')->assertOk();
-        }
+        $this->actingAs($this->admin)->get('/transactions')->assertOk();
     }
 }

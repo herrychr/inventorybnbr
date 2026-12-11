@@ -114,27 +114,27 @@ class MasterDataCrudTest extends TestCase
         $this->assertDatabaseMissing('categories', ['id' => $category->id]);
     }
 
-    public function test_admin_can_create_update_and_delete_a_user(): void
+    public function test_admin_can_create_update_and_delete_an_admin_account(): void
     {
         $this->actingAs($this->admin)
             ->post(route('master.users.store'), [
                 'name' => 'Pengguna Uji',
                 'email' => 'pengguna.uji@inventori.test',
                 'department' => 'IT Support',
-                'role' => 'staff',
                 'password' => 'rahasia123',
             ])
             ->assertRedirect(route('master.users'));
 
         $user = User::where('email', 'pengguna.uji@inventori.test')->firstOrFail();
         $this->assertTrue(Hash::check('rahasia123', $user->password));
+        $this->assertSame(User::ROLE_ADMIN, $user->role);
+        $this->assertTrue($user->is_active);
 
         $this->actingAs($this->admin)
             ->put(route('master.users.update', $user->id), [
                 'name' => 'Pengguna Uji Diperbarui',
                 'email' => $user->email,
-                'department' => 'Finance',
-                'role' => 'finance',
+                'department' => 'General Affairs',
                 'password' => '',
             ])
             ->assertRedirect(route('master.users'));
@@ -142,7 +142,8 @@ class MasterDataCrudTest extends TestCase
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
             'name' => 'Pengguna Uji Diperbarui',
-            'role' => 'finance',
+            'role' => 'admin',
+            'is_active' => true,
         ]);
         $this->assertTrue(Hash::check('rahasia123', $user->fresh()->password));
 
@@ -165,19 +166,13 @@ class MasterDataCrudTest extends TestCase
         $this->assertSame(6, Category::count());
     }
 
-    public function test_admin_cannot_demote_their_own_account(): void
+    public function test_admin_cannot_delete_their_own_account(): void
     {
         $this->actingAs($this->admin)
-            ->put(route('master.users.update', $this->admin->id), [
-                'name' => $this->admin->name,
-                'email' => $this->admin->email,
-                'department' => $this->admin->department,
-                'role' => 'staff',
-                'password' => '',
-            ])
+            ->delete(route('master.users.destroy', $this->admin->id))
             ->assertRedirect(route('master.users'))
             ->assertSessionHas('error');
 
-        $this->assertDatabaseHas('users', ['id' => $this->admin->id, 'role' => 'admin']);
+        $this->assertDatabaseHas('users', ['id' => $this->admin->id]);
     }
 }

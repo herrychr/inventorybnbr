@@ -6,7 +6,7 @@
    - Seluruh tampilan dibangun menggunakan Blade + Tailwind CSS + Alpine.js dengan **data dummy** (Mock Data di route/controller/view).
    - **Dilarang** membuat migrasi database aktif, logic CRUD persisten, atau integrasi backend sebelum Project Owner menyatakan **"Approve Fase 1"**.
    - Fokus pada kenyamanan UX, kelengkapan form/tabel, preview stiker label, dan tampilan responsif Desktop & Mobile.
-2. **Fase 2 s/d Fase 4:**
+2. **Fase 2 s/d Fase 5:**
    - Baru dieksekusi setelah mendapatkan **Approval eksplisit** dari Project Owner sesuai checklist di `PRD.md`.
 
 ## 2. Tech Stack & Packages
@@ -38,22 +38,31 @@ resources/views/
 └── scan/index.blade.php       # UI Camera Scanner
 ```
 
-### Fase 2 - Fase 4 (Full MVC + Service Layer)
+### Fase 2 - Fase 5 (Full MVC + Service Layer)
 ```text
 app/
-├── Http/Controllers/ (Dashboard, Item, Room, Category, Transaction, Assignment, Maintenance, LabelPrint, Report)
+├── Http/Controllers/ (Dashboard, Item, Room, Category, Employee, User, Transaction,
+│                      Assignment, Maintenance, LabelPrint, Report)
 ├── Http/Middleware/RoleMiddleware.php
-├── Models/ (Location, Room, Category, User, Item [SoftDeletes], InventoryTransaction, AssetAssignment, AssetMaintenance)
-├── Exports/ReportExport.php          # Worksheet .xlsx generik untuk semua laporan
-├── Support/ReportData.php            # Read-model dataset laporan + filter
-└── Services/
-    ├── ItemCodeGenerator.php
-    └── DepreciationService.php
+├── Models/ (Location, Room, Category, User, Employee, Item [SoftDeletes],
+│            InventoryTransaction, AssetAssignment, AssetMaintenance)
+├── Exports/
+│   ├── ReportExport.php               # Worksheet .xlsx generik untuk laporan
+│   └── EmployeeTemplateExport.php     # Template import karyawan (.xlsx)
+├── Services/
+│   ├── EmployeeImportService.php      # Parser karyawan .xlsx/.xls/.csv (PhpSpreadsheet langsung)
+│   ├── ItemCodeGenerator.php
+│   └── DepreciationService.php
+└── Support/
+    └── ReportData.php                 # Read-model dataset laporan + filter
 
-resources/views/reports/
-├── index.blade.php                   # Ringkasan & pintasan laporan
-├── show.blade.php                    # Tabel laporan + filter + tombol export
-└── pdf.blade.php                     # Template PDF DomPDF (A4 landscape)
+resources/views/
+├── master/employees.blade.php         # Daftar, CRUD, import, template karyawan
+├── master/users.blade.php             # Akun login Admin GA/IT
+└── reports/
+    ├── index.blade.php                # Ringkasan & pintasan laporan
+    ├── show.blade.php                 # Tabel laporan + filter + tombol export
+    └── pdf.blade.php                  # Template PDF DomPDF (A4 landscape)
 ```
 
 ## 4. Spesifikasi Logika Inti (Mulai Fase 2+)
@@ -81,6 +90,16 @@ resources/views/reports/
     - `thermal_50x30`: `@page { size: 50mm 30mm; margin: 2mm; }` + `page-break-after: always;`.
     - `a4_grid`: `@page { size: A4 portrait; margin: 10mm; }` layout grid 3x8 stiker + border *dashed* garis potong.
 - **Mutasi & Service (`DB::transaction`):** Pindah ruangan (`TRANSFER`) otomatis catat log di `inventory_transactions` dan update `items.room_id`. Update service menyinkronkan `items.item_condition`.
+- **Master Karyawan & Import (Fase 5):**
+  - `employees`: `id`, `name` (100), `email` (100, unique), timestamps. Tanpa password/role.
+  - `asset_assignments.employee_id` → `employees.id` (`restrictOnDelete`); `users` tetap untuk
+    akun login Admin (`is_active`).
+  - `EmployeeImportService`: membaca file upload langsung dengan
+    `PhpOffice\PhpSpreadsheet\IOFactory` (`setReadDataOnly(true)`, fallback `false`), bukan
+    `Excel::import`; mendeteksi heading `nama`/`name`/`nama karyawan` dan `email` dalam 10 baris
+    pertama, lalu `updateOrCreate` berdasarkan email. Maksimum 5.000 baris data.
+  - `EmployeeTemplateExport` menyediakan template `.xlsx` dengan heading `nama`, `email`.
+  - Menu **Karyawan** (`master.employees`) untuk CRUD + import + unduh template.
 
 ## 5. Routing Utama (`routes/web.php`)
 - `GET /dashboard` — Ringkasan aset, stok menipis, status *service*.
@@ -91,11 +110,14 @@ resources/views/reports/
 - `POST /items/{item}/assign` & `PATCH /assignments/{assignment}/return` — Peminjaman & pengembalian aset.
 - `Resource /maintenances` — Kelola laporan & riwayat *service*.
 - `GET /labels` & `POST /labels/print` — Pilih batch barang & generate PDF stiker.
-- `GET /reports` — Ringkasan laporan & pintasan export (role `admin`, `finance`).
+- `GET /reports` — Ringkasan laporan & pintasan export (role `admin`).
 - `GET /reports/assets` — Laporan aset & barang dengan filter.
 - `GET /reports/mutations` — Laporan mutasi ruangan (`TRANSFER`) dengan filter tanggal/ruangan.
-- `GET /reports/depreciation` — Tabel penyusutan + nilai buku (role `admin`, `finance`).
-- `GET /reports/{report}/export/{xlsx|pdf}` — Download laporan sesuai filter aktif.
+- `GET /reports/depreciation` — Tabel penyusutan + nilai buku (role `admin`).
+- `GET /reports/{report}/export/{format}` — Download laporan sesuai filter aktif.
+- `GET/POST/PUT/DELETE /master/employees` — CRUD karyawan (role `admin`).
+- `POST /master/employees/import` — Import karyawan `.xlsx`/`.xls`/`.csv` (role `admin`).
+- `GET /master/employees/template` — Unduh template import (role `admin`).
 
 ## 6. Responsive UI (Mobile-First)
 - **Navigasi Adaptif:** Desktop (`>= 768px`) pakai fixed sidebar kiri; Mobile (`< 768px`) pakai slide-over drawer + **Bottom Bar** dengan tombol cepat **"Scan QR"** di tengah.
@@ -103,14 +125,17 @@ resources/views/reports/
 - **Touch Target:** Tombol aksi cepat hasil scan QR (*Pindah Ruangan*, *Lapor Service*, *Cetak Ulang*) minimal tinggi `44px`.
 
 ## 7. Keamanan & Setup
-- **RBAC:** Middleware `role` membatasi akses `admin`, `finance`, dan `staff`. Laporan &
-  export hanya untuk `admin` dan `finance`; `staff` tetap dapat scan, melihat barang, dan
-  melaporkan kerusakan.
-- **Validasi:** Laravel Form Request (`salvage_value <= price`, `returned_date >= assigned_date`).
-- **Setup Commands (Fase 2):**
+- **RBAC:** Middleware `role` tetap menjadi batas keamanan server. Hanya **Admin GA/IT** yang
+  memiliki akun login aktif; seluruh route operasional memakai `role:admin`. Akun Finance/Staff
+  lama disimpan dengan `is_active = false` untuk jejak audit dan ditolak saat login.
+- **Karyawan:** disimpan di `employees` tanpa password/role; tidak dapat login. Assignment aset
+  memakai `employee_id`.
+- **Validasi:** Laravel Form Request (`salvage_value <= price`, `returned_date >= assigned_date`,
+  `employees.email` unique).
+- **Setup Commands:**
   ```bash
   composer install && npm install
   cp .env.example .env && php artisan key:generate
-  php artisan migrate --seed
+  php artisan migrate --seed        # atau migrate:fresh --seed untuk DB demo
   npm run build
   ```

@@ -126,7 +126,7 @@ class ItemController extends Controller
             'maintenances' => InventoryData::maintenances($item['id']),
             'transactions' => InventoryData::transactions($item['id']),
             'rooms' => InventoryData::rooms(),
-            'users' => InventoryData::users(),
+            'employees' => InventoryData::employees(),
         ]);
     }
 

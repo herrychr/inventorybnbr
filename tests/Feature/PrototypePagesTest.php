@@ -40,8 +40,9 @@ class PrototypePagesTest extends TestCase
             '/master/rooms',
             '/master/rooms?location=1',
             '/master/categories',
+            '/master/employees',
+            '/master/employees?q=budi',
             '/master/users',
-            '/master/users?role=admin',
             '/maintenances',
             '/maintenances?status=pending',
         ];

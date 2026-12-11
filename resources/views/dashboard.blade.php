@@ -335,10 +335,10 @@
                 <div class="divide-y divide-slate-100">
                     @foreach (array_slice($activeAssignments, 0, 4) as $assignment)
                         <div class="flex items-center gap-3 px-5 py-3">
-                            <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-navy-50 text-[10px] font-bold text-navy-700">{{ strtoupper(substr($assignment['user_name'], 0, 1)) }}</span>
+                            <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-navy-50 text-[10px] font-bold text-navy-700">{{ strtoupper(substr($assignment['employee_name'], 0, 1)) }}</span>
                             <div class="min-w-0 flex-1">
                                 <a href="{{ route('items.show', $assignment['item_code']) }}" class="truncate text-xs font-semibold text-slate-800 hover:text-emerald-700">{{ $assignment['item_name'] }}</a>
-                                <p class="truncate text-[10px] text-slate-400">{{ $assignment['user_name'] }} · sejak {{ tanggal_id($assignment['assigned_date'], 'd M Y') }}</p>
+                                <p class="truncate text-[10px] text-slate-400">{{ $assignment['employee_name'] }} · sejak {{ tanggal_id($assignment['assigned_date'], 'd M Y') }}</p>
                             </div>
                         </div>
                     @endforeach

@@ -130,7 +130,7 @@
                     </span>
                     <div>
                         <p class="text-sm font-bold text-white">Inventori BNBR</p>
-                        <p class="text-[10px] uppercase tracking-[0.16em] text-white/40">Fase 4 · Finance & reporting</p>
+                        <p class="text-[10px] uppercase tracking-[0.16em] text-white/40">Fase 5 · Karyawan & laporan</p>
                     </div>
                 </div>
                 <button type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white" @click="sidebarOpen = false" aria-label="Tutup menu">
@@ -246,7 +246,7 @@
             @yield('content')
 
             <footer class="mt-10 flex flex-col gap-1 border-t border-slate-200/70 pt-4 text-[11px] text-slate-400 sm:flex-row sm:items-center sm:justify-between">
-                <p>Fase 4 · Penyusutan, alert stok, dan laporan Excel/PDF.</p>
+                <p>Fase 5 · Master karyawan, import, dan akses Admin GA/IT.</p>
                 <p>Laravel 13 · Tailwind CSS · Alpine.js</p>
             </footer>
         </main>

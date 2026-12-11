@@ -13,7 +13,7 @@ class AssetAssignment extends Model
 
     protected $fillable = [
         'item_id',
-        'user_id',
+        'employee_id',
         'assigned_date',
         'returned_date',
         'condition_on_assign',
@@ -34,9 +34,9 @@ class AssetAssignment extends Model
         return $this->belongsTo(Item::class);
     }
 
-    public function user(): BelongsTo
+    public function employee(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(Employee::class);
     }
 
     public function scopeActive(Builder $query): Builder

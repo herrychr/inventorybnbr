@@ -15,7 +15,7 @@ class AssignAssetRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'assign_user_id' => ['required', 'integer', 'exists:users,id'],
+            'assign_employee_id' => ['required', 'integer', 'exists:employees,id'],
             'assign_date' => ['required', 'date'],
             'assign_condition' => ['required', Rule::in(['baik', 'rusak_ringan', 'rusak_berat'])],
             'assign_notes' => ['nullable', 'string', 'max:1000'],
@@ -25,8 +25,8 @@ class AssignAssetRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'assign_user_id.required' => 'Karyawan wajib dipilih.',
-            'assign_user_id.exists' => 'Karyawan yang dipilih tidak ditemukan.',
+            'assign_employee_id.required' => 'Karyawan wajib dipilih.',
+            'assign_employee_id.exists' => 'Karyawan yang dipilih tidak ditemukan.',
             'assign_date.required' => 'Tanggal serah terima wajib diisi.',
             'assign_date.date' => 'Tanggal serah terima tidak valid.',
             'assign_condition.required' => 'Kondisi saat serah terima wajib dipilih.',

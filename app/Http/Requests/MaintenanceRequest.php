@@ -9,7 +9,7 @@ class MaintenanceRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return (bool) ($this->user()?->isAdmin() || $this->user()?->isStaff());
+        return (bool) $this->user()?->isAdmin();
     }
 
     protected function prepareForValidation(): void

@@ -1,22 +1,33 @@
 # Product Requirements Document (PRD)
 **Produk:** Sistem Manajemen Inventori & Aset Perusahaan  
-**Versi:** 1.3  
+**Versi:** 1.4  
 
 ## 1. Tujuan Produk
 Membangun sistem terpusat untuk mengelola aset tetap (laptop, meja, lemari, dll.) dan barang habis pakai (ATK), lengkap dengan pelacakan ruangan (`Room`), riwayat pemegang aset, riwayat *service*, perhitungan penyusutan, serta cetak label QR/Barcode untuk ditempel di fisik barang.
 
 ## 2. User Roles
-1. **Admin (GA / IT):** Full akses (Master data, input/edit barang, mutasi ruangan, *assignment* karyawan, catat *service*, cetak label).
-2. **Finance:** Melihat daftar aset, harga beli, laporan penyusutan, dan export laporan (Read-only).
-3. **Staff:** Melihat aset yang sedang dipegang, scan QR code barang via HP, dan mengajukan laporan kerusakan.
+
+Aplikasi ini dipakai oleh **Departemen GA**. Hanya akun **Admin GA/IT** yang dapat login.
+
+1. **Admin (GA / IT):** full akses (master data, karyawan, input/edit barang, mutasi ruangan,
+   assignment karyawan, catat service, cetak label, scan, dan laporan/export).
+2. **Karyawan:** data pemegang aset yang disimpan di tabel `employees` (nama + email). Karyawan
+   **tidak memiliki akun login**, password, atau role.
+
+Catatan kompatibilitas: nilai `finance` dan `staff` masih ada pada enum `users.role` untuk data
+historis, tetapi akun tersebut dinonaktifkan (`is_active = false`) dan tidak dapat login.
 
 ## 3. Ruang Lingkup Fitur
-- **Master Data:** Kelola Lokasi (Gedung/Cabang), Ruangan (`Room`), Kategori, dan User.
+- **Master Data:** Kelola Lokasi (Gedung/Cabang), Ruangan (`Room`), Kategori, dan User (akun Admin).
+- **Master Karyawan (`employees`):** Daftar pemegang aset (nama + email) tanpa akun login.
+  Mendukung tambah/edit/hapus dan **import Excel (`.xlsx`) / CSV**; email duplikat memperbarui
+  data karyawan lama.
 - **Manajemen Barang (`items`):**
   - **Asset (`asset`):** Laptop, meja, lemari, dll. Dicatat 1 baris per unit fisik (`stock = 1`), punya `item_code` unik, posisi `room_id`, serta data referensi penyusutan.
   - **Consumable (`consumable`):** ATK/barang habis pakai. Dicatat per kuantitas stok dengan peringatan `min_stock`.
 - **Transaksi & Mutasi:** Barang masuk/keluar, *stock opname*, dan mutasi pindah ruangan (`from_room_id` -> `to_room_id`).
-- **Asset Assignment:** Tracking serah terima & pengembalian aset (misal: laptop) ke karyawan.
+- **Asset Assignment:** Tracking serah terima & pengembalian aset (misal: laptop) ke **karyawan**
+  (`employees`), bukan akun login.
 - **Asset Maintenance:** Tracking riwayat kerusakan, vendor perbaikan, tindakan, biaya, dan status *service*.
 - **Penyusutan Aset:** Hitung otomatis nilai buku saat ini menggunakan metode *Straight Line* (Garis Lurus).
 - **Tool Cetak Label (QR / Barcode):**
@@ -57,6 +68,14 @@ CREATE TABLE categories (
     updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
+CREATE TABLE employees (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
 CREATE TABLE users (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
@@ -64,6 +83,7 @@ CREATE TABLE users (
     password VARCHAR(255) NOT NULL,
     department VARCHAR(100) NULL,
     role ENUM('admin', 'finance', 'staff') DEFAULT 'staff',
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
     remember_token VARCHAR(100) NULL,
     created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -115,7 +135,7 @@ CREATE TABLE inventory_transactions (
 CREATE TABLE asset_assignments (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     item_id BIGINT UNSIGNED NOT NULL,
-    user_id BIGINT UNSIGNED NOT NULL,
+    employee_id BIGINT UNSIGNED NOT NULL,
     assigned_date DATE NOT NULL,
     returned_date DATE NULL,
     condition_on_assign VARCHAR(100) NULL,
@@ -124,7 +144,7 @@ CREATE TABLE asset_assignments (
     created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE CASCADE,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE RESTRICT
 );
 
 CREATE TABLE asset_maintenances (
@@ -176,6 +196,16 @@ CREATE TABLE asset_maintenances (
 ### Fase 4: Finance, Penyusutan & Reporting *(Signed Off 2026-12-11)*
 - Implementasi `DepreciationService` *Straight Line* (penyusutan bulanan, akumulasi, nilai buku, sisa umur) sebagai satu-satunya sumber kalkulasi penyusutan. Angka penyusutan di dashboard dan detail barang memakai service ini.
 - Alert stok menipis: banner dashboard, indikator lonceng topbar, badge navigasi, dan filter `low_stock` pada daftar barang.
-- Halaman laporan (khusus `admin` & `finance`): ringkasan laporan, Laporan Aset, Mutasi Ruangan, dan Penyusutan Aset.
+- Halaman laporan (khusus `admin`): ringkasan laporan, Laporan Aset, Mutasi Ruangan, dan Penyusutan Aset.
 - Export setiap laporan ke Excel (`.xlsx`, `maatwebsite/excel`) dan PDF (DomPDF), mengikuti filter aktif dan mencantumkan periode/filter serta baris total.
+- **Gate Check:** `[x]` **Final Sign-Off Project Owner**
+
+### Fase 5: Master Karyawan & Akses GA-only *(In Progress — 2026-12-12)*
+- Tabel `employees` (nama + email) terpisah dari `users`; karyawan tidak memiliki password/role
+  dan tidak dapat login.
+- Menu **Karyawan** dengan CRUD dan import `.xlsx`/`.csv`; email duplikat memperbarui data lama.
+- `asset_assignments` memakai `employee_id`; modal serah terima memilih karyawan.
+- Hanya **Admin GA/IT** yang aktif login. Akun Finance/Staff lama dinonaktifkan (`is_active`),
+  tetapi tetap tersimpan untuk jejak audit.
+- Laporan, scan, service, dan seluruh operasional dijalankan oleh Admin.
 - **Gate Check:** `[x]` **Final Sign-Off Project Owner**

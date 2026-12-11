@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             RoomSeeder::class,
             CategorySeeder::class,
             UserSeeder::class,
+            EmployeeSeeder::class,
             ItemSeeder::class,
             AssetAssignmentSeeder::class,
             AssetMaintenanceSeeder::class,

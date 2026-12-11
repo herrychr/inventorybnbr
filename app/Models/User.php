@@ -29,6 +29,7 @@ class User extends Authenticatable
         'password',
         'department',
         'role',
+        'is_active',
     ];
 
     protected $hidden = [
@@ -40,12 +41,8 @@ class User extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            'is_active' => 'boolean',
         ];
-    }
-
-    public function assignments(): HasMany
-    {
-        return $this->hasMany(AssetAssignment::class);
     }
 
     public function transactions(): HasMany
@@ -76,6 +73,11 @@ class User extends Authenticatable
     public function isStaff(): bool
     {
         return $this->role === self::ROLE_STAFF;
+    }
+
+    public function isActive(): bool
+    {
+        return (bool) $this->is_active;
     }
 
     public function roleLabel(): string
